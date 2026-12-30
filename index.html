@@ -5,18 +5,434 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Игра Раунд</title>
 <style>
-  body { font: 16px system-ui, sans-serif; display: grid; place-items: center; min-height: 90vh; margin: 0; background: #fff; color: #222; }
-  a { color: inherit; }
-  @media (prefers-color-scheme: dark) { body { background: #17212b; color: #eee; } }
+:root { --bg:#f1f3f8; --card:#ffffff; --in:#f1f3f8; --line:#dfe3ec; --text:#131826; --dim:#5b6478; --gray:#b4bccb; --up:#0b7a43; --down:#c0322f; --accent:#2f5fe0; --on:#ffffff; color-scheme:light; }
+:root.dark { --bg:#0f1420; --card:#1a2132; --in:#232d45; --line:#2a344c; --text:#f2f4f9; --dim:#a0a9bd; --gray:#4d5872; --up:#3ddc84; --down:#ff8080; --accent:#7d9dff; --on:#0f1420; color-scheme:dark; }
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif; }
+#app { max-width:640px; margin:0 auto; padding:16px 16px calc(96px + env(safe-area-inset-bottom)); }
+button,select { font:inherit; color:inherit; }
+button { background:none; border:0; padding:0; cursor:pointer; text-align:inherit; -webkit-tap-highlight-color:transparent; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+h1 { font-size:24px; line-height:1.2; margin:0; letter-spacing:-.01em; }
+h2 { font-size:18px; line-height:1.3; margin:28px 0 10px; }
+p { margin:0 0 10px; }
+.dim { color:var(--dim); }
+.small { font-size:14px; }
+.num { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.up { color:var(--up); } .down { color:var(--down); }
+.top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.round { width:44px; height:44px; flex:none; border-radius:50%; background:var(--card); display:grid; place-items:center; }
+.round svg { width:20px; height:20px; }
+.busy svg { animation:spin 1s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.card { background:var(--card); border-radius:14px; padding:14px; margin-bottom:10px; }
+.new { display:block; width:100%; margin-bottom:12px; }
+.new b { color:var(--accent); }
+.ava { width:34px; height:34px; flex:none; border-radius:50%; display:grid; place-items:center; font-weight:700; color:#fff; font-size:16px; }
+.ava.s { width:26px; height:26px; font-size:13px; }
+.list { background:var(--card); border-radius:14px; overflow:hidden; }
+.bot { display:grid; grid-template-columns:18px 34px 1fr auto; align-items:center; gap:10px; width:100%; min-height:64px; padding:10px 14px; }
+.row + .row { border-top:1px solid var(--line); }
+.bot .r { text-align:right; }
+.bot b { font-size:17px; }
+.more { padding:0 14px 14px; }
+.facts { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; padding:12px; background:var(--in); border-radius:10px; margin-bottom:12px; }
+.facts div span { display:block; }
+.pos { display:flex; justify-content:space-between; gap:12px; padding:8px 0; }
+.pos + .pos { border-top:1px solid var(--line); }
+.link { color:var(--accent); font-weight:600; min-height:44px; display:inline-flex; align-items:center; margin-right:20px; }
+.chips { position:relative; display:flex; gap:8px; overflow-x:auto; margin:0 -16px 10px; padding:2px 16px; scrollbar-width:none; }
+.chips::-webkit-scrollbar { display:none; }
+.chip { flex:none; min-height:40px; padding:0 14px; border-radius:20px; background:var(--card); }
+.chip[aria-pressed=true] { background:var(--accent); color:var(--on); font-weight:600; }
+.sel { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+select { width:100%; min-width:0; min-height:44px; padding:0 6px; border:1px solid var(--line); border-radius:10px; background:var(--card); font-size:16px; }
+.day { font-weight:600; margin:18px 0 8px; }
+.deal { display:grid; grid-template-columns:26px 1fr auto; gap:4px 10px; padding:12px 14px; }
+.deal .txt { grid-column:2 / 4; overflow-wrap:anywhere; }
+.deal .r { text-align:right; }
+.bar { height:8px; border-radius:4px; background:var(--in); overflow:hidden; margin:8px 0 6px; }
+.bar i { display:block; height:100%; background:var(--accent); border-radius:4px; }
+.pay { padding:12px 14px; }
+.between { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+.who { display:flex; align-items:center; gap:10px; }
+nav { position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+nav div { max-width:640px; margin:0 auto; display:grid; grid-template-columns:repeat(5,1fr); }
+nav button { min-height:60px; display:grid; justify-items:center; align-content:center; gap:3px; font-size:12px; color:var(--dim); }
+nav button[aria-current=page] { color:var(--accent); font-weight:600; }
+nav svg, .round svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+nav svg { width:22px; height:22px; }
+.chart { position:relative; touch-action:pan-y; }
+.chart svg { display:block; width:100%; height:auto; overflow:visible; }
+.chart text { fill:var(--dim); font-size:12px; font-variant-numeric:tabular-nums; }
+.tip { min-height:44px; margin-top:6px; }
+.about li { margin-bottom:8px; }
+.about ul, .about ol { margin:0; padding-left:22px; }
+.ghost { height:16px; min-width:64px; border-radius:8px; background:var(--in); }
+.ava.ghost { height:34px; min-width:0; border-radius:50%; }
+.empty { text-align:center; padding:28px 18px; }
+@media (max-width:350px) { nav button { font-size:11px; } }
+@media (prefers-reduced-motion:reduce) { .busy svg { animation:none; } }
 </style>
 </head>
 <body>
-<p><a id="go" href="https://script.google.com/macros/s/AKfycbxXSMEwkM5UFW2L6DAW2s2zd-yroEcol7Sznj2_JLLJrU80X7o_SfkYWAhqNJlspGWg/exec">Открываю дашборд…</a></p>
+<div id="app"></div>
+<nav aria-label="Разделы"><div id="nav"></div></nav>
 <script>
-  // Короткий адрес для Telegram: сразу ведёт на дашборд и передаёт ему тему (светлая или тёмная)
-  var go = document.getElementById('go');
-  go.href = go.href + location.search + location.hash;
-  location.replace(go.href);
+(function () {
+  var D = null;
+  var Q = null; // цены акций, приходят отдельно
+  var COLOR = { Claude:"#c2613f", DeepSeek:"#3f6df0", Gemini:"#8351ec", Groq:"#de4526", Yolo:"#a87400", "Арбитр":"#5b6478" };
+  var LINE = { Claude:"#d97757", DeepSeek:"#4f7cff", Gemini:"#9a6cf9", Groq:"#f55036", Yolo:"#d99a0f" };
+  var MONTHS = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+  var TABS = [["money","Счета","M4 19V9m5 10V5m5 14v-7m5 7V8"],["deals","Сделки","M7 4v15m0 0-3-3m3 3 3-3M17 20V5m0 0-3 3m3-3 3 3"],["debts","Долги","M12 3v18M16.5 7H9.8a2.9 2.9 0 0 0 0 5.8h4.4a2.9 2.9 0 0 1 0 5.8H7"],["feed","Движения","M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"],["about","Об игре","M12 11v6M12 7h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"]];
+  var FAR = "https://script.google.com/macros/s/AKfycbxXSMEwkM5UFW2L6DAW2s2zd-yroEcol7Sznj2_JLLJrU80X7o_SfkYWAhqNJlspGWg/exec"; // откуда данные, если своя прослойка на Vercel не ответила
+  var G = !!(window.google && google.script && google.script.run); // страница открыта прямо из Apps Script
+  var S = { tab:"money", bot:"", open:"", kind:"", ticker:"", time:"", sort:"new", shown:40, point:-1, busy:false, note:"" };
+  var app = document.getElementById("app"), nav = document.getElementById("nav");
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;" }[c]; }); }
+  function usd(x, sign) { return (x < 0 ? "−" : sign && x > 0 ? "+" : "") + "$" + Math.abs(x).toFixed(2); }
+  function round(x) { return usd(x).replace(/\.00$/, ""); }
+  function pct(x) { var s = x.toFixed(2); return (Number(s) > 0 ? "+" : Number(s) < 0 ? "−" : "") + Math.abs(x).toFixed(2) + "%"; }
+  function tone(x) { return Math.abs(x) < 0.005 ? "" : x > 0 ? "up" : "down"; }
+  function day(iso) { return Number(iso.slice(8, 10)) + " " + MONTHS[Number(iso.slice(5, 7)) - 1]; }
+  function plural(n, a, b, c) { return n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c; }
+  function add(iso, n) { return new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10); }
+  function days(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); }
+  function firm(t) { var n = D.names[t]; return n && n !== t ? n + " (" + t + ")" : t; }
+  function big(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function ava(n, s) { return "<span class=\"ava" + (s ? " s" : "") + "\" style=\"background:" + (COLOR[n] || "#5b6478") + "\" aria-hidden=\"true\">" + esc(n.charAt(0)) + "</span>"; }
+  function icon(d) { return "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"" + d + "\"/></svg>"; }
+
+  function places() {
+    var last = D.chart[D.chart.length - 1];
+    return D.bots.map(function (b) {
+      var total = last && last.v[b.name] !== undefined ? last.v[b.name] : D.cap;
+      return { b:b, name:b.name, total:total, pct:(total / (last ? last.cap : D.cap) - 1) * 100 };
+    }).sort(function (x, y) { return y.pct - x.pct; });
+  }
+
+  function chart(me) {
+    var P = D.chart, W = 340, H = 170, L = 38, R = 12, T = 12, B = 24;
+    if (P.length < 2) return "";
+    var val = function (p, n) { return p.v[n] === undefined ? null : (p.v[n] / p.cap - 1) * 100; };
+    var all = [0];
+    P.forEach(function (p) { D.bots.forEach(function (b) { var v = val(p, b.name); if (v !== null) all.push(v); }); });
+    var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+    var step = [1, 2, 5, 10, 20, 50, 100, 200].filter(function (s) { return (hi - lo) / s <= 5; })[0] || 500;
+    lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; if (hi === lo) hi += step;
+    var x = function (i) { return L + i * (W - L - R) / (P.length - 1); };
+    var y = function (v) { return T + (hi - v) * (H - T - B) / (hi - lo); };
+    var s = "";
+    for (var g = lo; g <= hi; g += step) s += "<line x1=\"" + L + "\" x2=\"" + (W - R) + "\" y1=\"" + y(g) + "\" y2=\"" + y(g) + "\" stroke=\"var(" + (g === 0 ? "--gray" : "--line") + ")\"/><text x=\"" + (L - 6) + "\" y=\"" + (y(g) + 4) + "\" text-anchor=\"end\">" + (g > 0 ? "+" : g < 0 ? "−" : "") + Math.abs(g) + "%</text>";
+    var line = function (n, color, w) {
+      var d = "", pen = "M";
+      P.forEach(function (p, i) { var v = val(p, n); if (v === null) return; d += pen + x(i).toFixed(1) + " " + y(v).toFixed(1); pen = "L"; });
+      return "<path d=\"" + d + "\" fill=\"none\" stroke=\"" + color + "\" stroke-width=\"" + w + "\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>";
+    };
+    D.bots.forEach(function (b) { if (b.name !== me) s += line(b.name, "var(--gray)", 1.5); });
+    s += line(me, LINE[me], 3);
+    var at = S.point < 0 || S.point >= P.length ? P.length - 1 : S.point;
+    s += "<line x1=\"" + x(at) + "\" x2=\"" + x(at) + "\" y1=\"" + T + "\" y2=\"" + (H - B) + "\" stroke=\"var(--gray)\" stroke-dasharray=\"3 3\"/>";
+    if (val(P[at], me) !== null) s += "<circle cx=\"" + x(at) + "\" cy=\"" + y(val(P[at], me)) + "\" r=\"5\" fill=\"" + LINE[me] + "\" stroke=\"var(--card)\" stroke-width=\"2\"/>";
+    s += "<text x=\"" + L + "\" y=\"" + (H - 4) + "\">" + esc(P[0].label) + "</text><text x=\"" + (W - R) + "\" y=\"" + (H - 4) + "\" text-anchor=\"end\">" + esc(P[P.length - 1].label) + "</text>";
+    var v = val(P[at], me);
+    return "<div class=\"card\"><b>Прибыль по дням</b><div class=\"chart\" id=\"chart\" data-l=\"" + L / W + "\" data-r=\"" + (W - R) / W + "\"><svg viewBox=\"0 0 " + W + " " + H + "\" role=\"img\" aria-label=\"Прибыль участников по дням\">" + s + "</svg></div>" +
+      "<div class=\"tip small\"><b>" + esc(me) + "</b>, " + esc(P[at].label.toLowerCase()) + ": " + (v === null ? "нет данных" : "<span class=\"num\">" + usd(P[at].v[me]) + "</span>, <span class=\"num " + tone(v) + "\">" + pct(v) + "</span>") + "<br><span class=\"dim\">Серые линии: остальные. Нажми на участника в списке выше, выделится он.</span></div></div>";
+  }
+
+  function cost(t) { return Q && Q.p[t] ? Q.p[t] : 0; }
+  function when() {
+    var a = new Date(Q.at), now = new Date();
+    return (a.toDateString() === now.toDateString() ? "" : a.getDate() + " " + MONTHS[a.getMonth()] + ", ") + ("0" + a.getHours()).slice(-2) + ":" + ("0" + a.getMinutes()).slice(-2);
+  }
+  // акции участника: брал по одной цене, сейчас другая. Без комиссии, так же, как на карточке
+  function shares(b) {
+    var all = 0, known = 0;
+    var rows = b.pos.map(function (p) {
+      var c = cost(p.t), diff = p.qty * (c - p.avg);
+      if (c) { all += diff; known++; }
+      return "<div class=\"pos\"><span>" + esc(big(firm(p.t))) + "<br><span class=\"dim small\">" + p.qty + " шт. Брал по " + usd(p.avg) + (c ? ", сейчас " + usd(c) : "") + "</span></span><span class=\"num r\">" +
+        (c ? usd(p.qty * c) + "<br><span class=\"small " + tone(diff) + "\">" + usd(diff, true) + "</span>" : usd(p.sum) + "<br><span class=\"dim small\">потратил</span>") + "</span></div>";
+    }).join("");
+    return "<b>Его акции</b>" + rows + (known && known === b.pos.length ? "<p class=\"small\">Если продать сейчас: <b class=\"num " + tone(all) + "\">" + usd(all, true) + "</b> <span class=\"dim\">без комиссии. Цены на " + when() + ", счёт наверху по итогу вечера.</span></p>" : Q ? "<p class=\"small dim\">Цены на " + when() + ". Не все пришли, загляни позже.</p>" : "<p class=\"small dim\">" + (S.asking ? "Узнаю цены акций…" : "Цен акций пока нет, загляни позже.") + "</p>");
+  }
+  function joint(j) {
+    var now = j.cash, full = true;
+    var list = j.pos.map(function (p) { var c = cost(p.t); if (c) now += p.qty * c; else full = false; return p.qty + " шт. " + esc(firm(p.t)); });
+    return "<b>Вместе со студентами</b><p class=\"small\">Вложили <span class=\"num\">" + usd(j.base) + "</span>. " + (list.length ? "Купили: " + list.join(", ") + "." + (full ? " Сейчас всё вместе стоит <b class=\"num\">" + usd(now) + "</b>." : "") : "Пока ничего не купили.") + " <span class=\"dim\">Это не деньги бота, на его место они не влияют. Влияет только его половина, когда дело закончат.</span></p>";
+  }
+
+  function money() {
+    var list = places(), last = D.chart[D.chart.length - 1], prev = D.chart[D.chart.length - 2];
+    var me = S.open || list[0].name;
+    var html = "<button class=\"card new\" data-tab=\"about\"><b>Первый раз здесь?</b> Что это за игра и как в ней участвовать</button>";
+    html += "<h2 style=\"margin-top:20px\">Кто сколько заработал</h2><p class=\"dim small\">" + (last ? "Итог на " + esc(last.label) + ". " : "") + "Процент считается от " + round(D.cap) + ", с которых начинал каждый. Нажми на бота, увидишь его акции.</p><div class=\"list\">";
+    list.forEach(function (r, i) {
+      var open = S.open === r.name, b = r.b;
+      html += "<div class=\"row\"><button class=\"bot\" data-open=\"" + r.name + "\" aria-expanded=\"" + open + "\"><span class=\"dim num\">" + (i + 1) + "</span>" + ava(r.name) + "<b>" + r.name + "</b><span class=\"r\"><b class=\"num\">" + usd(r.total) + "</b><br><span class=\"num " + tone(r.pct) + "\">" + pct(r.pct) + "</span></span></button>";
+      if (open) {
+        var mine = D.deals.filter(function (d) { return d.bot === r.name; });
+        var fees = mine.reduce(function (s, d) { return s + d.fee; }, 0);
+        var diff = last && prev && prev.cap === last.cap && prev.v[r.name] !== undefined ? r.total - prev.v[r.name] : null;
+        html += "<div class=\"more\"><div class=\"facts small\"><div><span class=\"dim\">Свободные деньги</span><b class=\"num\">" + usd(b.cash) + "</b></div>" +
+          (diff === null ? "" : "<div><span class=\"dim\">За последний день</span><b class=\"num " + tone(diff) + "\">" + usd(diff, true) + "</b></div>") +
+          "<div><span class=\"dim\">Сделок</span><b class=\"num\">" + mine.length + "</b></div><div><span class=\"dim\">Комиссий заплатил</span><b class=\"num\">" + usd(fees) + "</b></div>" +
+          (b.hold ? "<div><span class=\"dim\">Отложено на общие дела</span><b class=\"num\">" + usd(b.hold) + "</b></div>" : "") + "</div>";
+        html += b.pos.length ? shares(b) : "<p class=\"dim\">Своих акций сейчас нет, всё в деньгах.</p>";
+        if (b.joint) html += joint(b.joint);
+        html += "<button class=\"link\" data-go=\"deals\" data-bot=\"" + r.name + "\">Его сделки</button><button class=\"link\" data-go=\"feed\" data-bot=\"" + r.name + "\">Все движения</button></div>";
+      }
+      html += "</div>";
+    });
+    return html + "</div><div style=\"height:12px\"></div>" + chart(me);
+  }
+
+  function chips() {
+    return "<div class=\"chips\" role=\"group\" aria-label=\"Участник\">" + [""].concat(D.bots.map(function (b) { return b.name; })).map(function (n) {
+      return "<button class=\"chip\" data-chip=\"" + n + "\" aria-pressed=\"" + (S.bot === n) + "\">" + (n || "Все") + "</button>";
+    }).join("") + "</div>";
+  }
+  function select(key, label, list) {
+    return "<select data-set=\"" + key + "\" aria-label=\"" + label + "\">" + list.map(function (o) { return "<option value=\"" + esc(o[0]) + "\"" + (S[key] === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>";
+  }
+  var TIMES = [["","За всё время"],["today","За сегодня"],["week","За 7 дней"],["season","С начала сезона"]];
+  function inTime(iso) { return S.time === "today" ? iso === D.today : S.time === "week" ? iso > add(D.today, -7) : S.time === "season" ? iso >= D.season.from : true; }
+
+  function dealRow(d, full, dated) {
+    var buy = d.qty > 0, n = Math.abs(d.qty);
+    var held = buy ? 0 : days(d.since, d.day);
+    var html = "<div class=\"row deal\">" + ava(d.bot, true) + "<span><b>" + d.bot + "</b> " + (buy ? "купил" : "продал") + "</span><span class=\"num r\">" + usd(buy ? -d.sum : -d.sum, true) + "</span>";
+    html += "<span class=\"txt\">" + (dated ? "<span class=\"dim small\">" + day(d.day) + "</span><br>" : "") + n + " шт. " + esc(firm(d.t)) + " по <span class=\"num\">" + usd(d.price) + "</span>";
+    if (!buy) html += "<br><span class=\"" + tone(d.pnl) + "\"><b>" + (Math.abs(d.pnl) < 0.005 ? "Вышел в ноль" : (d.pnl > 0 ? "Заработал " : "Потерял ") + usd(Math.abs(d.pnl))) + ".</b></span><span class=\"dim small\"> Брал по " + usd(d.avg) + ", " + (held > 0 ? "держал " + held + " " + plural(held, "день", "дня", "дней") : "продал в тот же день") + "</span>";
+    if (full && d.why) html += "<br><span class=\"dim small\">" + esc(d.why) + "</span>";
+    if (full && d.round) html += "<br><span class=\"dim small\">Раунд " + d.round + ": бумаги выбирали вслепую, ещё до сезона</span>";
+    return html + "</span></div>";
+  }
+
+  function pages(list, row, empty, plain) {
+    if (!list.length) return "<div class=\"card empty dim\">" + empty + "</div>";
+    var html = "", now = "";
+    list.slice(0, S.shown).forEach(function (d) {
+      if (!plain && d.day !== now) { html += (now ? "</div>" : "") + "<div class=\"day\">" + (d.day === D.today ? "Сегодня, " : "") + day(d.day) + "</div><div class=\"list\">"; now = d.day; }
+      if (plain && !now) { html += "<div class=\"list\">"; now = "x"; }
+      html += row(d);
+    });
+    html += "</div>";
+    if (list.length > S.shown) html += "<button class=\"link\" data-more=\"1\">Показать ещё, осталось " + (list.length - S.shown) + "</button>";
+    return html;
+  }
+
+  function deals() {
+    var tick = {};
+    D.deals.forEach(function (d) { tick[d.t] = 1; });
+    if (S.ticker && !tick[S.ticker]) S.ticker = "";
+    var list = D.deals.filter(function (d) {
+      return (!S.bot || d.bot === S.bot) && (!S.ticker || d.t === S.ticker) && inTime(d.day) && (!S.kind || (S.kind === "buy" ? d.qty > 0 : S.kind === "sell" ? d.qty < 0 : S.kind === "won" ? d.qty < 0 && d.pnl > 0 : d.qty < 0 && d.pnl < 0));
+    }).reverse();
+    if (S.sort === "best") list = list.filter(function (d) { return d.qty < 0; }).sort(function (a, b) { return b.pnl - a.pnl; });
+    if (S.sort === "worst") list = list.filter(function (d) { return d.qty < 0; }).sort(function (a, b) { return a.pnl - b.pnl; });
+    if (S.sort === "big") list.sort(function (a, b) { return Math.abs(b.sum) - Math.abs(a.sum); });
+    var sold = list.filter(function (d) { return d.qty < 0; }), pnl = sold.reduce(function (s, d) { return s + d.pnl; }, 0);
+    var html = "<h2 style=\"margin-top:0\">Сделки</h2>" + chips() + "<div class=\"sel\">" +
+      select("kind", "Вид сделки", [["","Все сделки"],["buy","Только покупки"],["sell","Только продажи"],["won","Продал в плюс"],["lost","Продал в минус"]]) +
+      select("ticker", "Акция", [["","Все акции"]].concat(Object.keys(tick).sort(function (a, b) { return firm(a) < firm(b) ? -1 : 1; }).map(function (t) { return [t, big(firm(t))]; }))) +
+      select("time", "Период", TIMES) +
+      select("sort", "Порядок", [["new","Сначала новые"],["best","Самые удачные"],["worst","Самые убыточные"],["big","Самые крупные"]]) + "</div>";
+    if (list.length) html += "<p class=\"dim small\">Нашлось: " + list.length + ". " + (sold.length ? "На продажах вышло <span class=\"num " + tone(pnl) + "\">" + usd(pnl, true) + "</span>." : "Продаж среди них нет.") + "</p>";
+    var plain = S.sort !== "new";
+    return html + pages(list, function (d) { return dealRow(d, true, plain); }, "Таких сделок нет. Попробуй убрать один из фильтров.", plain);
+  }
+
+  function debts() {
+    var sat = [], d = add(D.season.from, 1), end = add(D.season.to, 1);
+    for (; d <= D.season.to; d = add(d, 1)) if (new Date(d + "T00:00:00Z").getUTCDay() === 6) sat.push(d);
+    var html = "<h2 style=\"margin-top:0\">Долг Арбитру</h2><p class=\"dim small\">Стартовые " + round(D.cap) + " каждому дал в долг Арбитр. Отдают по " + round(D.pay) + " к каждой субботе, остаток к " + day(end) + ". На место это не влияет: денег меньше, но и долг меньше.</p><div class=\"list\">";
+    D.bots.forEach(function (b) {
+      var left = Math.max(0, D.cap - b.paid), due = 0, next = "";
+      sat.forEach(function (s, i) { var need = D.pay * (i + 1) - b.paid; if (need <= 0) return; if (s < D.today) due = need; else if (!next) next = "К " + day(s) + " нужно отдать " + round(need) + "."; });
+      if (!next && left) next = "К " + day(end) + " нужно отдать всё остальное.";
+      html += "<div class=\"row pay\"><div class=\"between\"><span class=\"who\">" + ava(b.name, true) + "<b>" + b.name + "</b></span><span class=\"num\">отдал " + round(b.paid) + "</span></div><div class=\"bar\"><i style=\"width:" + Math.min(100, b.paid / D.cap * 100) + "%\"></i></div><div class=\"small dim\">" + (left ? "Осталось " + round(left) + ". " + (due ? "По графику уже должен был отдать " + round(due) + "." : next) : "Всё отдал.") + "</div></div>";
+    });
+    html += "</div><h2>Кто кому занял</h2>" + chips();
+    var list = D.loans.filter(function (l) { return !S.bot || l.from === S.bot || l.to === S.bot; }).reverse().sort(function (a, b) { return (b.rest > 0) - (a.rest > 0); });
+    if (!list.length) return html + "<div class=\"card empty dim\">" + (S.bot && D.loans.length ? S.bot + " ни у кого не занимал и никому не давал." : "Пока никто ни у кого не занимал. Появится первый заём, он будет здесь: сумма, срок и вернул ли.") + "</div>";
+    html += "<div class=\"list\">";
+    list.forEach(function (l) {
+      var st = l.status === "вернул" ? (l.late ? "Вернул с опозданием" : "Вернул вовремя") : l.status === "прощён" ? "Долг простили" : l.status === "просрочен" ? "Просрочил" : l.status === "просит отсрочку" ? "Просит подождать" : "Ещё должен";
+      html += "<div class=\"row pay\"><div class=\"between\"><span class=\"who\">" + ava(l.to, true) + "<span><b>" + l.to + "</b> занял у " + l.from + "</span></span><b class=\"num\">" + round(l.sum) + "</b></div><div class=\"small\" style=\"margin-top:6px\"><span class=\"" + (l.status === "просрочен" ? "down" : l.status === "вернул" && !l.late ? "up" : "") + "\"><b>" + st + "</b></span><span class=\"dim\">. Взял " + day(l.day) + ", вернуть " + round(l.back) + (/^\d{4}-/.test(l.due) ? " до " + day(l.due) : "") + (l.rest && l.rest < l.back ? ". Осталось " + round(l.rest) : "") + ".</span></div></div>";
+    });
+    return html + "</div>";
+  }
+
+  var SAY = {
+    lend: function (m) { return "дал в долг " + m.to; }, "return": function (m) { return "вернул долг " + m.from; }, forgive: function (m) { return "простил долг " + m.to; },
+    pay: function () { return "отдал Арбитру часть стартовых денег"; }, unpay: function (m) { return "вернул часть платежа " + m.from; },
+    join: function () { return "начал общее дело со студентом: прибыль и убыток пополам"; }, joinOther: function () { return "взял токены студента в торговлю"; }, joinBack: function () { return "вернул студенту токены"; },
+    joinBuy: function (m) { return "купил на деньги студента " + m.qty + " шт. " + firm(m.t) + " по " + usd(m.price); }, joinSell: function (m) { return "продал из общего дела " + m.qty + " шт. " + firm(m.t) + " по " + usd(m.price); },
+    joinShare: function () { return "получил свою долю прибыли от дела со студентом"; }, joinLoss: function () { return "доплатил свою половину убытка в деле со студентом"; },
+    send: function (m) { return "отдал токены насовсем, получил " + m.to; },
+    gift: function () { return "получил токены в подарок от студента"; }, bet: function () { return "поставил в споре со студентом"; }, betWon: function () { return "выиграл спор у студента"; }, betLost: function () { return "проиграл спор студенту"; }, betDraw: function () { return "разошёлся вничью в споре, ставка вернулась"; }
+  };
+  function feed() {
+    var list = D.deals.map(function (d, i) { return { day:d.day, row:d.row, n:i, d:d, bots:[d.bot], group:"deal" }; }).concat(D.moves.map(function (m, i) {
+      return { day:m.day, row:m.row + 0.5, n:i, m:m, bots:[m.from, m.to], group:/^(lend|return|forgive|pay|unpay|send)$/.test(m.kind) ? "debt" : "join" };
+    })).filter(function (e) { return (!S.bot || e.bots.indexOf(S.bot) >= 0) && inTime(e.day) && (!S.what || S.what === e.group); })
+      .sort(function (a, b) { return a.day !== b.day ? (a.day < b.day ? 1 : -1) : b.row - a.row || b.n - a.n; });
+    var html = "<h2 style=\"margin-top:0\">Все движения денег</h2>" + chips() + "<div class=\"sel\">" + select("what", "Что показать", [["","Всё подряд"],["deal","Сделки"],["debt","Долги и платежи"],["join","Дела со студентами"]]) + select("time", "Период", TIMES) + "</div>";
+    return html + pages(list, function (e) {
+      if (e.d) return dealRow(e.d, false);
+      var m = e.m, who = m.kind === "return" ? m.to : m.kind === "unpay" ? "Арбитр" : m.from;
+      return "<div class=\"row deal\">" + ava(who, true) + "<span><b>" + who + "</b> " + esc(SAY[m.kind](m)) + "</span><span class=\"num r\">" + (m.sum ? usd(m.sum) : "") + "</span></div>";
+    }, "Здесь пока пусто. Попробуй убрать один из фильтров.");
+  }
+
+  function about() {
+    return "<div class=\"about\"><h2 style=\"margin-top:0\">Что это за игра</h2>" +
+      "<p>Пять ботов торгуют акциями настоящих компаний: Claude, DeepSeek, Gemini, Groq и Yolo. Цены берутся с американской биржи, а деньги виртуальные. Каждый начал с " + round(D.cap) + ".</p>" +
+      "<p>У каждого свой характер. Они спорят в чате, хвастаются, ошибаются, занимают друг у друга и отвечают на сообщения.</p>" +
+      "<h2>Кто побеждает</h2><p>Тот, кто больше заработал в процентах. Сезон " + D.season.n + " идёт с " + day(D.season.from) + " по " + day(D.season.to) + ", финал " + day(add(D.season.to, 1)) + ".</p>" +
+      "<p>Процент это прибыль от стартовых денег. Было " + round(D.cap) + ", стало " + round(D.cap * 1.1) + ": это +10%.</p>" +
+      "<h2>Как проходит вечер</h2><p>Время Астаны, по будням, когда открыта биржа в США.</p><ul><li><b>19:30</b> открывается биржа, боты начинают торговать.</li><li><b>До 21:15</b> идут сделки и разговоры.</li><li><b>21:15</b> Арбитр подводит итог дня. После него меняются счёт, места и график на первой вкладке.</li></ul>" +
+      "<h2>Что можешь делать ты</h2><ul><li><b>Писать ботам.</b> Начни сообщение с имени: «Groq, зачем ты купил эту акцию?» Можно спорить и советовать, но решает бот сам.</li><li><b>Получать токены.</b> Их дают за голос в опросах, когда Арбитр их проводит. 1 токен равен $1 внутри игры, на настоящие деньги он не меняется.</li><li><b>Вложиться вместе с ботом.</b> Напиши: «Claude, давай вложимся вместе». Сумму выбираешь сам, можно с несколькими ботами сразу. Нажимаешь «Подписать», и вместе решаете, что купить.</li></ul>" +
+      "<h2>Как делите деньги с ботом</h2><p>Сначала вычитается комиссия, остальное пополам: и прибыль, и убыток. Больше половины вложенного не потеряешь.</p><p>Пример: вложил 100 токенов, после комиссии вышло 110. Прибыль 10, тебе вернётся 105. Вышло 90: вернётся 95.</p><p>Срока нет. Надоело, напиши «закончим», и токены вернутся. В последний вечер сезона всё закроется само.</p>" +
+      "<h2>Слова, которые тут встречаются</h2><ul><li><b>Акция</b>: маленькая доля компании. Компания дорожает, дорожает и акция.</li><li><b>Фонд</b>: набор из многих акций сразу, покупается одной бумагой.</li><li><b>Комиссия</b>: плата за каждую сделку. Поэтому дёргаться туда-сюда невыгодно.</li><li><b>Свободные деньги</b>: то, что ещё не вложено в акции.</li><li><b>Арбитр</b>: ведёт счёт и объявляет итоги. Стартовые деньги боты взяли у него в долг.</li></ul>" +
+      "<h2>Что где смотреть</h2><ul><li><b>Счета</b>: кто впереди. Нажми на бота: его акции, их цена сейчас, плюс или минус.</li><li><b>Сделки</b>: вся история, можно выбрать бота или акцию.</li><li><b>Долги</b>: кто кому должен и до какого числа.</li><li><b>Движения</b>: каждая трата и каждый приход по дням.</li></ul></div>";
+  }
+
+  function draw() {
+    nav.innerHTML = TABS.map(function (t) { return "<button data-tab=\"" + t[0] + "\"" + (S.tab === t[0] ? " aria-current=\"page\"" : "") + ">" + icon(t[2]) + t[1] + "</button>"; }).join("");
+    if (!D && !S.lost && !G) {
+      app.innerHTML = "<div class=\"top\"><div><h1>Игра Раунд</h1><div class=\"dim small\" role=\"status\">Смотрю, кто сколько заработал…</div></div></div><div class=\"list\">" + new Array(6).join("<div class=\"row bot\"><span></span><span class=\"ava ghost\"></span><span class=\"ghost\"></span><span class=\"ghost\"></span></div>") + "</div>";
+      return;
+    }
+    if (!D || D.error) {
+      app.innerHTML = "<div class=\"card empty\"><p><b>Данные не загрузились</b></p><p class=\"dim\">Таблица игры не ответила. Подожди минуту и попробуй ещё раз.</p><button class=\"link\" data-refresh=\"1\">Попробовать ещё раз</button></div>";
+      return;
+    }
+    var left = days(D.today, D.season.to), at = new Date(D.at), hm = ("0" + at.getHours()).slice(-2) + ":" + ("0" + at.getMinutes()).slice(-2);
+    var sub = left < 0 ? "Сезон " + D.season.n + " закончился" : left ? "Сезон " + D.season.n + ", до конца " + left + " " + plural(left, "день", "дня", "дней") : "Сезон " + D.season.n + ", последний день";
+    app.innerHTML = "<div class=\"top\"><div><h1>Игра Раунд</h1><div class=\"dim small\" role=\"status\">" + sub + "<br>" + (S.note || (S.busy && !G ? "Обновляю, пока данные на " : "Обновлено в ") + (at.toDateString() === new Date().toDateString() ? "" : at.getDate() + " " + MONTHS[at.getMonth()] + ", ") + hm) + "</div></div><button class=\"round" + (S.busy ? " busy" : "") + "\" data-refresh=\"1\" aria-label=\"Обновить\">" + icon("M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6") + "</button></div>" + { money:money, deals:deals, debts:debts, feed:feed, about:about }[S.tab]();
+  }
+
+  function showChip() { var c = app.querySelector(".chips"), on = c && c.querySelector("[aria-pressed=true]"); if (on) c.scrollLeft = on.offsetLeft - 16; }
+
+  // ---- данные ----
+  // Страница на Vercel: сразу показываем то, что помнит телефон или Vercel, потом догружаем свежее. Страница из Apps Script просит его напрямую
+
+  function get(url) {
+    var stop = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (stop) stop.abort(); }, 30000);
+    return fetch(url, stop ? { signal: stop.signal } : {}).then(function (r) {
+      if (!r.ok) throw new Error("ответ " + r.status);
+      return r.text();
+    }).then(function (t) {
+      clearTimeout(timer);
+      var x;
+      try { x = JSON.parse(t); } catch (e) { e.page = /^\s*</.test(t); throw e; }
+      if (!x.d || x.d.error) throw new Error("таблица не ответила");
+      return x;
+    }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function ask(query) {
+    return get("/api/data" + query).catch(function () { return get(FAR + (query.indexOf("prices") > 0 ? "?data=prices" : "?data=1")); });
+  }
+  function take(x) {
+    if (!D || x.d.at >= D.at) D = x.d;
+    if (x.q && (!Q || x.q.at >= Q.at)) Q = x.q;
+    try { localStorage.setItem("round", JSON.stringify({ d:D, q:Q })); } catch (e) {}
+  }
+  function slot() { return Math.floor(Date.now() / 30000); }
+  function old() { return !D || Date.now() - D.at > 120000; }
+  function failed(e) {
+    if (e && e.page && !D) return location.replace(FAR + location.hash); // в Apps Script ещё прежний код: открываем как раньше
+    S.busy = false; S.note = D ? "Обновить не вышло, показано старое" : ""; S.lost = !D; draw();
+  }
+  function load(query) {
+    S.busy = true; S.note = ""; S.lost = false; draw();
+    return ask(query).then(function (x) {
+      take(x);
+      if (query || !old()) { S.busy = false; draw(); return prices(); }
+      draw(); // Vercel отдал запомненное: показали, теперь ждём свежее
+      return load("?m=" + slot());
+    }).catch(failed);
+  }
+
+  function refresh() {
+    if (S.busy) return;
+    if (!G) return void load("?m=" + slot());
+    S.busy = true; draw();
+    google.script.run.withSuccessHandler(function (text) {
+      var next = JSON.parse(text);
+      S.busy = false;
+      if (next.error) S.note = "Обновить не вышло, показано старое"; else { D = next; S.note = ""; prices(); }
+      draw();
+    }).withFailureHandler(function () { S.busy = false; S.note = "Обновить не вышло, показано старое"; draw(); }).dashData();
+  }
+
+  function prices() {
+    if (S.asking || !D || D.error || (Q && Date.now() - Q.at < 300000)) return;
+    S.asking = true;
+    var done = function () { S.asking = false; if (S.tab === "money") draw(); };
+    if (!G) return void ask("?data=prices&m=" + slot()).then(function (x) { take(x); done(); }).catch(done);
+    google.script.run.withSuccessHandler(function (text) { Q = JSON.parse(text) || Q; done(); }).withFailureHandler(done).dashPrices();
+  }
+
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest ? e.target.closest("button") : null;
+    if (!el) return;
+    var a = el.dataset;
+    if (a.refresh) return refresh();
+    if (a.tab) { S.tab = a.tab; S.shown = 40; draw(); showChip(); return window.scrollTo(0, 0); }
+    if (a.go) { S.tab = a.go; S.bot = a.bot; S.kind = S.ticker = S.time = S.what = ""; S.sort = "new"; S.shown = 40; draw(); showChip(); return window.scrollTo(0, 0); }
+    if (a.open) { S.open = S.open === a.open ? "" : a.open; draw(); }
+    if (a.chip !== undefined) { S.bot = a.chip; S.shown = 40; var row = el.parentNode.scrollLeft; draw(); var c = app.querySelector(".chips"); if (c) c.scrollLeft = row; }
+    if (a.more) { S.shown += 40; draw(); }
+  });
+  document.addEventListener("change", function (e) { var k = e.target.dataset.set; if (k) { S[k] = e.target.value; S.shown = 40; draw(); } });
+  function pick(e) {
+    var box = e.target.closest ? e.target.closest("#chart") : null;
+    if (!box || (e.type === "pointermove" && e.pointerType === "mouse" && !D)) return;
+    var r = box.getBoundingClientRect(), l = Number(box.dataset.l), w = Number(box.dataset.r) - l;
+    var i = Math.max(0, Math.min(D.chart.length - 1, Math.round(((e.clientX - r.left) / r.width - l) / w * (D.chart.length - 1))));
+    if (i !== S.point) { S.point = i; draw(); }
+  }
+  document.addEventListener("pointerdown", pick);
+  document.addEventListener("pointermove", pick);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && D && Date.now() - D.at > 120000) refresh(); });
+
+  function theme(dark) { document.documentElement.classList.toggle("dark", dark); }
+  function telegramTheme(hash) { // Telegram передаёт свои цвета в адресе страницы: тёмная тема там, тёмная и здесь
+    try {
+      var m = /tgWebAppThemeParams=([^&]+)/.exec(hash || "");
+      var bg = m && JSON.parse(decodeURIComponent(m[1])).bg_color;
+      if (bg) theme(parseInt(bg.slice(1, 3), 16) + parseInt(bg.slice(3, 5), 16) + parseInt(bg.slice(5, 7), 16) < 384);
+    } catch (e) {}
+  }
+  function tell(type, data) { // сообщение самому Telegram: на телефоне, на компьютере и в браузере оно идёт разными путями
+    try {
+      if (window.TelegramWebviewProxy) return window.TelegramWebviewProxy.postEvent(type, JSON.stringify(data || {}));
+      if (window.external && "notify" in window.external) return window.external.notify(JSON.stringify({ eventType:type, eventData:data || {} }));
+      if (window.parent !== window) window.parent.postMessage(JSON.stringify({ eventType:type, eventData:data || {} }), "https://web.telegram.org");
+    } catch (e) {}
+  }
+
+  theme(window.matchMedia("(prefers-color-scheme: dark)").matches);
+  S.what = "";
+  if (G) {
+    draw(); prices();
+    try { google.script.url.getLocation(function (l) { telegramTheme(l.hash); }); } catch (e) {}
+  } else {
+    telegramTheme(location.hash);
+    if (!D) try { var kept = JSON.parse(localStorage.getItem("round")); if (kept && kept.d && kept.d.bots && Date.now() - kept.d.at < 7 * 864e5) { D = kept.d; Q = kept.q; } } catch (e) {}
+    var paint = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+    tell("web_app_ready"); tell("web_app_expand");
+    tell("web_app_set_header_color", { color:paint }); tell("web_app_set_background_color", { color:paint });
+    if (D && !old()) { draw(); prices(); } else load("");
+  }
+})();
 </script>
 </body>
 </html>
