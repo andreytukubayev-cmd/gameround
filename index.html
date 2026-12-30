@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Игра Раунд</title>
+<style>
+  body { font: 16px system-ui, sans-serif; display: grid; place-items: center; min-height: 90vh; margin: 0; background: #fff; color: #222; }
+  a { color: inherit; }
+  @media (prefers-color-scheme: dark) { body { background: #17212b; color: #eee; } }
+</style>
+</head>
+<body>
+<p><a id="go" href="https://script.google.com/macros/s/AKfycbxXSMEwkM5UFW2L6DAW2s2zd-yroEcol7Sznj2_JLLJrU80X7o_SfkYWAhqNJlspGWg/exec">Открываю дашборд…</a></p>
+<script>
+  // Короткий адрес для Telegram: сразу ведёт на дашборд и передаёт ему тему (светлая или тёмная)
+  var go = document.getElementById('go');
+  go.href = go.href + location.search + location.hash;
+  location.replace(go.href);
+</script>
+</body>
+</html>
