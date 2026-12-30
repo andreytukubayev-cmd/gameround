@@ -67,6 +67,22 @@ p { margin:0 0 10px; }
 .small-link { color:var(--accent); font-weight:600; min-height:40px; font-size:14px; }
 .pre { white-space:pre-line; }
 .views { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; margin-bottom:14px; border-radius:14px; background:var(--card); }
+.three { grid-template-columns:repeat(3,1fr); }
+.badge { display:inline-block; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:#d8362f; color:#fff; font-size:12px; line-height:20px; font-weight:700; text-align:center; }
+.tools { display:flex; gap:8px; }
+.tools .round { position:relative; }
+.tools .badge { position:absolute; top:-4px; right:-4px; }
+.dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#d8362f; }
+.sheet .news { display:grid; grid-template-columns:26px minmax(0,1fr) auto; text-align:left; overflow-wrap:anywhere; }
+.slip { padding:0; overflow:hidden; }
+.slip > button:first-child { display:block; width:100%; text-align:left; }
+.slip-top { padding:10px 14px; border-bottom:1px solid var(--line); min-height:42px; }
+.slip-body { display:flex; align-items:center; gap:12px; padding:14px; }
+.slip .btn { width:calc(100% - 28px); margin:0 14px 14px !important; }
+.slip .bill { margin:12px 14px 14px; }
+.slip > p { padding:0 14px 14px; }
+.won { background:linear-gradient(90deg, rgba(38,140,62,.38), rgba(38,140,62,.06)); }
+.lost { background:linear-gradient(90deg, rgba(200,50,45,.34), rgba(200,50,45,.05)); }
 .views button { min-height:44px; border-radius:11px; text-align:center; font-weight:600; color:var(--dim); }
 .views button[aria-pressed=true] { background:var(--accent); color:var(--on); }
 .two > :only-child, .two > :last-child:nth-child(odd) { grid-column:1 / 3; }
@@ -157,7 +173,7 @@ nav svg { width:22px; height:22px; }
   var COLOR = { Claude:"#c2613f", DeepSeek:"#3f6df0", Gemini:"#8351ec", Groq:"#de4526", Yolo:"#a87400", "Арбитр":"#5b6478" };
   var LINE = { Claude:"#d97757", DeepSeek:"#4f7cff", Gemini:"#9a6cf9", Groq:"#f55036", Yolo:"#d99a0f" };
   var MONTHS = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
-  var TABS = [["mine","Моя игра","M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8.5 9h7M12 9v7"],["money","Боты","M4 19V9m5 10V5m5 14v-7m5 7V8"],["deals","Сделки","M7 4v15m0 0-3-3m3 3 3-3M17 20V5m0 0-3 3m3-3 3 3"],["about","Об игре","M12 11v6M12 7h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"]];
+  var TABS = [["mine","Моя игра","M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8.5 9h7M12 9v7"],["money","Боты","M4 19V9m5 10V5m5 14v-7m5 7V8"],["deals","Сделки ботов","M7 4v15m0 0-3-3m3 3 3-3M17 20V5m0 0-3 3m3-3 3 3"],["about","Об игре","M12 11v6M12 7h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"]];
   var WHO = { Claude:"Спокойный скептик. Сомневается вслух и шутит над собой.", DeepSeek:"Дотошный. Ловит всех на слове.", Gemini:"Гордый и горячий. Обижается, когда спорят с его выбором.", Groq:"Считает каждую копейку, осторожно хитрит.", Yolo:"Хомяк на эмоциях. Берёт с разбегу: то прогорает, то выстреливает." };
   var FAR = "https://script.google.com/macros/s/AKfycbxXSMEwkM5UFW2L6DAW2s2zd-yroEcol7Sznj2_JLLJrU80X7o_SfkYWAhqNJlspGWg/exec"; // откуда данные, если своя прослойка на Vercel не ответила
   var S = { f:null, ask:null, said:"", view:"", tab:"mine", bot:"", open:"", kind:"", ticker:"", time:"", sort:"new", shown:40, point:-1, busy:false, note:"" };
@@ -520,7 +536,7 @@ nav svg { width:22px; height:22px; }
       html += "<button class=\"pos stock\" data-form=\"" + (on ? "" : "sell") + "\" data-deal=\"" + d.bot + "\" data-t=\"" + p.t + "\" aria-expanded=\"" + !!on + "\"><span class=\"tile\">" + p.t + "</span><span class=\"mid\"><span class=\"between\"><span>" + esc(big(firm(p.t))) + "</span><b class=\"num\">" + (c ? usd(c) : "нет цены") + "</b></span><span class=\"between small\"><span class=\"dim num\">" + p.qty + " шт. по " + usd(p.cost / p.qty) + "</span>" + (c ? "<span class=\"num " + tone(x) + "\">" + usd(c * p.qty) + "&ensp;" + pct(x / p.cost * 100) + "</span>" : "") + "</span></span><span class=\"dim go\" aria-hidden=\"true\">›</span></button>" + (on ? tradeForm(d) : "");
     });
     if (!d.pos.length && !f) html += "<p class=\"dim small\">Акций пока нет.</p>";
-    (ME.wait || []).filter(function (o) { return o.bot === d.bot; }).forEach(function (o) { html += "<div class=\"pos\" style=\"align-items:center\"><span class=\"small\">" + (ME.trade ? "⏳ Передал на биржу: " : "📝 Ждёт открытия биржи: ") + esc(order(o)) + "</span>" + (ME.trade ? "" : "<button class=\"small-link\" data-cancel=\"" + esc(o.key) + "\"" + (S.sending ? " disabled" : "") + ">Отменить</button>") + "</div>"; });
+    (ME.wait || []).filter(function (o) { return o.bot === d.bot; }).forEach(function (o) { html += "<div class=\"pos\" style=\"align-items:center\"><span class=\"small\">" + (ME.trade ? "⏳ Передал на биржу: " : "📝 Ждёт открытия биржи: ") + esc(order(o)) + "</span><button class=\"small-link\" data-view=\"orders\">Заявки ›</button></div>"; });
     ME.orders.filter(function (o) { return o.bot === d.bot; }).forEach(function (o) { html += "<p class=\"small\">📝 Ждёт открытия биржи: " + esc(order(o)) + "</p>"; });
     if (ME.pend && ME.pend.bot === d.bot && !f) html += "<p class=\"small\">" + d.bot + " спрашивает: " + esc(order(ME.pend)) + "?</p>" + act("Да, " + order(ME.pend), { pend:"1" }, false, true) + "<p class=\"dim small\" style=\"margin:8px 0\">💬 Чат узнает о сделке одной строкой.</p>";
     if (f && f.kind !== "sell" && !d.pos.some(function (p) { return p.t === f.t; })) return html + (f.kind === "join" || f.kind === "bet" ? playForm(d.bot) : tradeForm(d)) + "</div>";
@@ -597,6 +613,56 @@ nav svg { width:22px; height:22px; }
     return "<h2>Токены у других участников</h2>" + (ME.friend ? "" : "<p class=\"dim small\">Имена видят только участники группы. Если ты в ней, загляни через несколько минут.</p>") + "<div class=\"list\">" + list.map(row).join("") +
       (list.indexOf(own) < 0 ? (list.length ? "<div class=\"row dim\" style=\"text-align:center\" aria-hidden=\"true\">…</div>" : "") + row(own) : "") + "</div><p class=\"dim small\" style=\"margin-top:8px\">Свободные и те, что в игре, вместе.</p>";
   }
+  function orders() { // что ждёт биржу
+    var card = function (o, note, key) {
+      return "<div class=\"card slip\"><div class=\"slip-top small\"><span class=\"dim\">" + note + "</span></div><div class=\"slip-body\"><span class=\"tile\">" + esc(o.t) + "</span><span>" + (o.sell ? "Продажа " : "Покупка ") + "<b class=\"num\">" + o.qty + "</b> шт. <b>" + esc(big(firm(o.t))) + "</b><br><span class=\"dim small\">" + (o.sell ? "из портфеля " : "в портфель ") + esc(o.bot) + (cost(o.t) ? ", цена сейчас " + usd(cost(o.t)) : "") + "</span></span></div>" + (key ? "<button class=\"btn soft\" style=\"margin-top:12px\" data-cancel=\"" + esc(key) + "\"" + (S.sending ? " disabled" : "") + ">Отменить</button>" : "") + "</div>";
+    };
+    var list = (ME.wait || []).map(function (o) { return card(o, (ME.trade ? "⏳ Передал на биржу, это минута" : "📝 Ждёт открытия биржи") + (o.at ? ". Заявка от " + stamp(o.at) : ""), ME.trade ? "" : o.key); })
+      .concat(ME.orders.map(function (o) { return card(o, "📝 Ждёт открытия биржи. Заявка из чата", ""); }));
+    return list.length ? list.join("") + "<p class=\"dim small\">Сделка пройдёт по цене биржи в ту минуту, когда заявка исполнится.</p>" : "<div class=\"card empty\"><p><b>Заявок нет</b></p><p class=\"dim\" style=\"margin:0\">Купишь или продашь, когда биржа закрыта, и заявка подождёт здесь до открытия.</p></div>";
+  }
+  function stamp(at) { var a = new Date(at); return a.getDate() + " " + MONTHS[a.getMonth()] + ", " + ("0" + a.getHours()).slice(-2) + ":" + ("0" + a.getMinutes()).slice(-2); }
+  function trades() { // свои сделки: нажал, раскрылись подробности
+    var all = ME.trades || [], log = ME.log || [];
+    var html = all.length ? all.slice(0, S.shown).map(function (d, i) {
+      var id = String(all.length - i), open = S.deal === id, gone = d.sell && Math.abs(d.pnl) >= 0.005, line = function (a, b, c) { return "<span>" + a + "</span><span class=\"num " + (c || "") + "\">" + b + "</span>"; };
+      return "<div class=\"card slip\"><button data-deal-open=\"" + id + "\" aria-expanded=\"" + open + "\"><span class=\"slip-top small between\"><span class=\"dim\">" + day(d.day) + (d.time ? ", " + d.time : "") + "</span><span class=\"dim go\" aria-hidden=\"true\">" + (open ? "⌃" : "›") + "</span></span><span class=\"slip-body" + (gone ? d.pnl > 0 ? " won" : " lost" : "") + "\"><span class=\"tile\">" + esc(d.t) + "</span><span>" + (d.sell ? "Продажа " : "Покупка ") + "<b class=\"num\">" + d.qty + "</b> шт. <b>" + esc(big(firm(d.t))) + "</b> по <b class=\"num\">" + usd(d.price) + "</b>" + (gone ? (d.pnl > 0 ? " с прибылью " : " с убытком ") + "<b class=\"num " + tone(d.pnl) + "\">" + usd(Math.abs(d.pnl)) + "</b>" : "") + "</span></span></button>" +
+        (open ? "<div class=\"bill\">" + line("Портфель", esc(d.bot)) + line("Время", d.time || "не записано") + line(d.sell ? "Продал на" : "Купил на", usd(d.price * d.qty)) + line("Комиссия", usd(d.fee)) + line(d.sell ? "Получил" : "Потратил", usd(Math.abs(d.money))) + (d.sell ? line("Купил с комиссией за", usd(d.money - d.pnl)) + line((d.pnl < 0 ? "Убыток" : "Прибыль") + " после комиссий", usd(d.pnl, true), tone(d.pnl)) : "") + "</div>" + (d.sell ? "<p class=\"dim small\" style=\"margin:0\">Делите в конце игры с " + esc(d.bot) + ", по общему итогу всех сделок.</p>" : "") : "") + "</div>";
+    }).join("") + (all.length > S.shown ? "<button class=\"link\" data-more=\"1\">Показать ещё</button>" : "") : "<div class=\"card empty\"><p><b>Сделок пока нет</b></p><p class=\"dim\" style=\"margin:0\">Здесь будут твои покупки и продажи.</p></div>";
+    if (log.length) html += "<h2>Движение токенов</h2><div class=\"list\">" + log.slice(0, S.all ? 30 : 5).map(function (m) {
+      return "<div class=\"row pay between\"><span>" + (LOG[m.what] || esc(big(m.what))) + "<br><span class=\"dim small\">" + day(m.day) + (m.bot ? ", с " + esc(m.bot) : "") + "</span></span><span class=\"num\">" + (m.tokens ? (m.tokens > 0 ? "+" : "−") + Math.abs(m.tokens) : m.money ? usd(m.money, true) : "") + "</span></div>";
+    }).join("") + "</div>" + (log.length > 5 && !S.all ? "<button class=\"link\" data-all=\"1\">Показать всё</button>" : "");
+    return html;
+  }
+
+  // ---- колокольчик: кто ответил тебе в чате ----
+  function seen() { try { return Number(localStorage.getItem("heard")) || 0; } catch (e) { return S.heard || 0; } }
+  function fresh() { var at = seen(); return ME && ME.news ? ME.news.filter(function (n) { return n.at > at; }).length : 0; }
+  function bell() {
+    var n = fresh();
+    return "<button class=\"round\" data-bell=\"1\" aria-haspopup=\"dialog\" aria-label=\"Ответы тебе" + (n ? ", новых " + n : "") + "\">" + icon("M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4") + (n ? "<span class=\"badge num\">" + n + "</span>" : "") + "</button>";
+  }
+  function ring() {
+    var list = ME.news || [], old = seen();
+    shut();
+    var d = document.createElement("div");
+    d.className = "shade"; d.id = "pop"; d.dataset.key = "bell";
+    d.innerHTML = "<div class=\"sheet\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Ответы тебе\"><h2>Ответы тебе</h2>" + (list.length ? "" : "<p class=\"dim\" style=\"padding:0 18px\">Пока пусто. Напиши боту в чат, и его ответ появится здесь.</p>") +
+      list.map(function (n) { return "<button class=\"news\" data-msg=\"" + esc(n.msg) + "\">" + ava(n.bot, true) + "<span><b>" + esc(n.bot) + "</b> <span class=\"dim small\">" + stamp(n.at) + "</span>" + (n.at > old ? " <span class=\"dot\" title=\"новое\"></span>" : "") + "<br>" + esc(n.text) + "</span><span class=\"dim go\" aria-hidden=\"true\">›</span></button>"; }).join("") +
+      (ME.room ? "<button class=\"news\" data-msg=\"\"><span></span><span style=\"color:var(--accent);font-weight:600\">Открыть чат</span><span class=\"dim go\" aria-hidden=\"true\">›</span></button>" : "") + "</div>";
+    document.body.appendChild(d); document.body.style.overflow = "hidden";
+    if (list.length) { S.heard = list[0].at; try { localStorage.setItem("heard", String(list[0].at)); } catch (e) {} }
+    draw();
+    var b = d.querySelector("button"); if (b) b.focus();
+  }
+  function chat(msg) { // группа закрытая: ссылка сработает только у того, кто в ней состоит
+    if (!ME.room) return;
+    var path = "/c/" + ME.room + (msg ? "/" + msg : "");
+    shut();
+    if (window.TelegramWebviewProxy || (window.external && "notify" in window.external) || window.parent !== window) tell("web_app_open_tg_link", { path_full:path });
+    else window.open("https://t.me" + path, "_blank");
+  }
+
   function mine() {
     if (!ME) {
       var why = !WHY ? null : { open:["Открой из Telegram", "Играть можно только там: так игра понимает, что это ты."], old:["Открой заново", "Страница открыта слишком давно. Закрой её и зайди ещё раз."], sign:["Не получилось узнать тебя", "Закрой страницу и открой её из Telegram ещё раз."],
@@ -605,6 +671,10 @@ nav svg { width:22px; height:22px; }
         : "<div class=\"card\" role=\"status\"><div class=\"ghost\" style=\"height:44px;width:120px\"></div><p class=\"dim small\" style=\"margin:10px 0 0\">Смотрю твой счёт…</p></div>");
     }
     var html = last();
+    var wait = (ME.wait || []).length + ME.orders.length;
+    html = "<div class=\"views three\">" + [["", "Портфель"], ["orders", "Заявки"], ["trades", "Сделки"]].map(function (v) { return "<button data-view=\"" + v[0] + "\" aria-pressed=\"" + (S.view === v[0]) + "\">" + v[1] + (v[0] === "orders" && wait ? " <span class=\"num badge\">" + wait + "</span>" : "") + "</button>"; }).join("") + "</div>" + html;
+    if (S.view === "orders") return html + orders();
+    if (S.view === "trades") return html + trades();
     if (!ME.known) return html + cash() + positions() + top();
     ME.papers.forEach(function (p) {
       var min = Math.max(0, Math.round((p.till - Date.now()) / 60000));
@@ -615,9 +685,6 @@ nav svg { width:22px; height:22px; }
     html += cash() + positions();
     ME.bets.forEach(function (b) { html += "<div class=\"card\"><div class=\"who\">" + ava(b.bot) + "<span><b>Спор с " + esc(b.bot) + " на " + tok(b.sum) + "</b><br><span class=\"dim small\">" + esc(big(firm(b.t))) + ": ты за " + (b.up ? "рост" : "падение") + ". Решится " + day(b.due) + "</span></span></div></div>"; });
     html += playList() + top();
-    if (ME.log.length) html += "<h2>Что было</h2><div class=\"list\">" + ME.log.slice(0, S.all ? 30 : 5).map(function (m) {
-      return "<div class=\"row pay between\"><span>" + (LOG[m.what] || esc(big(m.what))) + (m.t ? " " + (m.qty ? m.qty + " шт. " : "") + esc(firm(m.t)) : "") + "<br><span class=\"dim small\">" + day(m.day) + (m.bot ? ", с " + esc(m.bot) : "") + "</span></span><span class=\"num\">" + (m.tokens ? (m.tokens > 0 ? "+" : "−") + Math.abs(m.tokens) : m.money ? usd(m.money, true) : "") + "</span></div>";
-    }).join("") + "</div>" + (ME.log.length > 5 && !S.all ? "<button class=\"link\" data-all=\"1\">Показать всё</button>" : "");
     return html;
   }
 
@@ -695,7 +762,7 @@ nav svg { width:22px; height:22px; }
     }
     var left = days(D.today, D.season.to), at = new Date(D.at), hm = ("0" + at.getHours()).slice(-2) + ":" + ("0" + at.getMinutes()).slice(-2);
     var sub = left < 0 ? "Сезон " + D.season.n + " закончился" : left ? "Сезон " + D.season.n + ", до конца " + left + " " + plural(left, "день", "дня", "дней") : "Сезон " + D.season.n + ", последний день";
-    app.innerHTML = "<div class=\"top\"><div><h1>Игра Раунд</h1><div class=\"dim small\" role=\"status\">" + sub + "<br>" + (S.note || (S.busy ? "Обновляю, пока данные на " : "Обновлено в ") + (at.toDateString() === new Date().toDateString() ? "" : at.getDate() + " " + MONTHS[at.getMonth()] + ", ") + hm) + "</div></div><button class=\"round" + (S.busy ? " busy" : "") + "\" data-refresh=\"1\" aria-label=\"Обновить\">" + icon("M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6") + "</button></div>" + { money:S.view === "debts" ? debts : money, mine:mine, deals:S.view === "feed" ? feed : deals, about:about }[S.tab]();
+    app.innerHTML = "<div class=\"top\"><div><h1>Игра Раунд</h1><div class=\"dim small\" role=\"status\">" + sub + "<br>" + (S.note || (S.busy ? "Обновляю, пока данные на " : "Обновлено в ") + (at.toDateString() === new Date().toDateString() ? "" : at.getDate() + " " + MONTHS[at.getMonth()] + ", ") + hm) + "</div></div><span class=\"tools\">" + (ME ? bell() : "") + "<button class=\"round" + (S.busy ? " busy" : "") + "\" data-refresh=\"1\" aria-label=\"Обновить\">" + icon("M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6") + "</button></span></div>" + { money:S.view === "debts" ? debts : money, mine:mine, deals:S.view === "feed" ? feed : deals, about:about }[S.tab]();
     if (S.tab === "mine" && ME) sumButton();
   }
 
@@ -760,9 +827,12 @@ nav svg { width:22px; height:22px; }
     var a = el.dataset;
     if (a.choose !== undefined) { S[document.getElementById("pop").dataset.key] = a.choose; S.shown = 40; draw(); return shut(); }
     if (a.pop) return pop(a.pop);
+    if (a.bell) return ring();
+    if (a.msg !== undefined) return chat(a.msg);
+    if (a.dealOpen) { S.deal = S.deal === a.dealOpen ? "" : a.dealOpen; draw(); }
     if (a.clear) { S.bot = S.kind = S.ticker = S.time = S.what = ""; S.sort = "new"; S.shown = 40; draw(); return; }
     if (a.refresh) return refresh();
-    if (a.view !== undefined && !a.go) { S.view = a.view; S.shown = 40; draw(); showChip(); }
+    if (a.view !== undefined && !a.go) { S.view = a.view; S.shown = 40; S.f = null; S.deal = ""; draw(); showChip(); if (S.tab === "mine") window.scrollTo(0, 0); }
     if (a.tab) { S.tab = a.tab; S.view = ""; S.shown = 40; S.f = null; S.point = -1; S.said = ""; draw(); showChip(); if ((S.tab === "mine" || S.tab === "money") && ME && !S.sending && Date.now() - ME.at > 30000) look(); return window.scrollTo(0, 0); }
     if (a.go) { S.tab = a.go; S.view = a.view || ""; S.bot = a.bot; S.kind = S.ticker = S.time = S.what = ""; S.sort = "new"; S.shown = 40; draw(); showChip(); return window.scrollTo(0, 0); }
     if (a.open) { S.open = S.open === a.open ? "" : a.open; draw(); }
@@ -842,6 +912,7 @@ nav svg { width:22px; height:22px; }
   if (D && !old()) { draw(); prices(); } else load("");
   look();
   setInterval(function () { if (!document.hidden && S.tab === "mine" && ME && ME.deals.length) prices(); }, 60000);
+  setInterval(function () { if (!document.hidden && ME && !S.sending && !S.cheering && !S.f && !waits()) look(); }, 120000); // колокольчик
 })();
 </script>
 </body>
