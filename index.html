@@ -40,7 +40,24 @@ p { margin:0 0 10px; }
 .sum { width:100%; min-height:48px; padding:0 14px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:inherit; font:inherit; font-size:18px; }
 .step { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:10px 0; }
 .step button { width:48px; height:48px; border-radius:12px; background:var(--in); font-size:24px; text-align:center; }
-.stock { width:100%; min-height:60px; align-items:center; }
+.stock { width:100%; min-height:64px; align-items:center; }
+.stock .mid { flex:1; min-width:0; }
+.stock .mid .between { gap:10px; align-items:baseline; }
+.stock { gap:8px; }
+.stock .tile { width:36px; height:36px; font-size:10px; }
+.stock .mid .small { margin-top:3px; flex-wrap:wrap; gap:0 6px; font-size:13px; }
+@media (max-width:350px) { .stock .tile { display:none; } }
+.go { font-size:22px; }
+.tile { flex:none; width:40px; height:40px; border-radius:10px; background:var(--in); display:grid; place-items:center; font-size:11px; font-weight:700; }
+.coin { font-size:18px; color:var(--on); background:var(--accent); }
+.money { display:grid; grid-template-columns:40px minmax(0,1fr) auto; gap:12px; align-items:center; min-height:56px; padding:6px 0; }
+.money > .ava { width:40px; height:40px; }
+.money > b { font-size:18px; }
+.card h3 { margin:0 0 6px; font-size:18px; }
+.wide { margin-top:24px; }
+.total { margin:0 0 14px; align-items:flex-end; }
+.total > b { font-size:30px; line-height:1.1; }
+.total .r { text-align:right; }
 .stock .r { text-align:right; }
 .stock[disabled] { opacity:.5; }
 .bill { display:grid; grid-template-columns:1fr auto; gap:6px 12px; margin:0 0 12px; padding:12px; border-radius:10px; background:var(--in); font-size:15px; }
@@ -54,7 +71,7 @@ p { margin:0 0 10px; }
 .views button[aria-pressed=true] { background:var(--accent); color:var(--on); }
 .two > :only-child, .two > :last-child:nth-child(odd) { grid-column:1 / 3; }
 .two .btn { font-size:15px; padding:10px 4px; }
-.fan { display:grid; grid-template-columns:12px 34px minmax(0,1fr) auto; gap:10px; align-items:center; width:100%; min-height:72px; padding:10px 14px; }
+.fan { display:grid; grid-template-columns:34px minmax(0,1fr) auto; gap:10px; align-items:center; width:100%; min-height:64px; padding:10px 14px; }
 .fan .r { text-align:right; }
 .fan .bar { display:block; height:6px; margin:5px 0 3px; }
 .fan[aria-pressed=true] { background:var(--in); }
@@ -224,11 +241,10 @@ nav svg { width:22px; height:22px; }
 
   function money() {
     var list = places(), last = D.chart[D.chart.length - 1], prev = D.chart[D.chart.length - 2];
-    var me = S.open || list[0].name;
-    var html = views([["", "Счета ботов"], ["debts", "Долги"]]) + "<div class=\"list\">";
+    var html = views([["", "Кто побеждает"], ["debts", "Долги"]]) + (S.said ? "<div class=\"card note bad\" role=\"alert\">" + esc(S.said) + "</div>" : "") + race() + "<h2>Что у них на счетах</h2><p class=\"dim small\">Нажми на бота, увидишь его акции и сделки.</p><div class=\"list\">";
     list.forEach(function (r, i) {
       var open = S.open === r.name, b = r.b;
-      html += "<div class=\"row\"><button class=\"bot\" data-open=\"" + r.name + "\" aria-expanded=\"" + open + "\"><span class=\"dim num\">" + (i + 1) + "</span>" + ava(r.name) + "<span><b>" + r.name + "</b>" + (fans() && fans()[r.name] ? "<br><span class=\"dim small\">" + fans()[r.name] + " " + plural(fans()[r.name], "голос", "голоса", "голосов") + "</span>" : "") + "</span><span class=\"r\"><b class=\"num\">" + usd(r.total) + "</b><br><span class=\"num " + tone(r.pct) + "\">" + pct(r.pct) + "</span></span></button>";
+      html += "<div class=\"row\"><button class=\"bot\" data-open=\"" + r.name + "\" aria-expanded=\"" + open + "\"><span class=\"dim num\">" + (i + 1) + "</span>" + ava(r.name) + "<span><b>" + r.name + "</b>" + "</span><span class=\"r\"><b class=\"num\">" + usd(r.total) + "</b><br><span class=\"num " + tone(r.pct) + "\">" + pct(r.pct) + "</span></span></button>";
       if (open) {
         var mine = D.deals.filter(function (d) { return d.bot === r.name; });
         var fees = mine.reduce(function (s, d) { return s + d.fee; }, 0);
@@ -243,7 +259,7 @@ nav svg { width:22px; height:22px; }
       }
       html += "</div>";
     });
-    return html + "</div><div style=\"height:12px\"></div>" + chart(me);
+    return html + "</div>";
   }
 
   function views(list) { // два раздела на одной вкладке
@@ -328,7 +344,7 @@ nav svg { width:22px; height:22px; }
   function debts() {
     var sat = [], d = add(D.season.from, 1), end = add(D.season.to, 1);
     for (; d <= D.season.to; d = add(d, 1)) if (new Date(d + "T00:00:00Z").getUTCDay() === 6) sat.push(d);
-    var html = views([["", "Счета ботов"], ["debts", "Долги"]]) + "<h2 style=\"margin-top:0\">Долг Арбитру</h2><p class=\"dim small\">Стартовые " + round(D.cap) + " каждому дал в долг Арбитр. Отдают по " + round(D.pay) + " к каждой субботе, остаток к " + day(end) + ". На место это не влияет: денег меньше, но и долг меньше.</p><div class=\"list\">";
+    var html = views([["", "Кто побеждает"], ["debts", "Долги"]]) + "<h2 style=\"margin-top:0\">Долг Арбитру</h2><p class=\"dim small\">Стартовые " + round(D.cap) + " каждому дал в долг Арбитр. Отдают по " + round(D.pay) + " к каждой субботе, остаток к " + day(end) + ". На место это не влияет: денег меньше, но и долг меньше.</p><div class=\"list\">";
     D.bots.forEach(function (b) {
       var left = Math.max(0, D.cap - b.paid), due = 0, next = "";
       sat.forEach(function (s, i) { var need = D.pay * (i + 1) - b.paid; if (need <= 0) return; if (s < D.today) due = need; else if (!next) next = "К " + day(s) + " нужно отдать " + round(need) + "."; });
@@ -476,30 +492,48 @@ nav svg { width:22px; height:22px; }
     return html + "<button class=\"btn soft\" style=\"margin-top:8px\" data-form=\"\">Отмена</button>";
   }
 
-  function dealCard(d) { // портфель: как в брокерском приложении
-    var now = worth(d), diff = now === null ? 0 : now - d.base, my = part(d, diff), f = S.f && S.f.deal === d.bot ? S.f : null, his = d.share === 50 && diff > 0 ? diff / 2 : 0;
-    var html = "<div class=\"card\"><div class=\"who\">" + ava(d.bot) + "<b>" + (d.pos.length ? "Твои акции" : "Твои токены") + " в портфеле " + d.bot + "</b></div><div style=\"margin-top:10px\"><b class=\"num\" style=\"font-size:32px;line-height:1.2\">" + (now === null ? "нет цены" : usd(now)) + "</b>" + (now === null || Math.abs(diff) < 0.005 ? "" : " <span class=\"num " + tone(diff) + "\">" + usd(diff, true) + " (" + pct(diff / d.base * 100) + ")</span>") + "</div>" +
-      "<div class=\"facts small\" style=\"margin-top:12px\"><div><span class=\"dim\">Ты вложил</span><b class=\"num\">" + tok(d.base) + "</b></div><div><span class=\"dim\">Свободно</span><b class=\"num\">" + usd(d.cash) + "</b></div><div><span class=\"dim\">" + (my < 0 ? "Твой убыток" : "Твоя прибыль") + "</span><b class=\"num " + tone(my) + "\">" + usd(my, true) + "</b></div><div><span class=\"dim\">" + (d.risk && diff < 0 ? "Закроет " : "Получит ") + d.bot + "</span><b class=\"num\">" + usd(d.risk && diff < 0 ? -diff / 2 : his) + "</b></div></div>";
-    
+  function gainText(x, base) { return "<span class=\"num " + tone(x) + "\">" + usd(x, true) + "&ensp;" + pct(x / base * 100) + "</span>"; }
+  function cash() { // деньги: свободные токены и что лежит у ботов
+    var line = function (icon, name, sub, sum) { return "<div class=\"money\">" + icon + "<span>" + name + (sub ? "<br><span class=\"dim small\">" + sub + "</span>" : "") + "</span><b class=\"num\">" + sum + "</b></div>"; };
+    var bets = ME.bets.reduce(function (n, b) { return n + b.sum; }, 0);
+    return "<div class=\"card\"><h3>Твои токены</h3>" + line("<span class=\"tile coin\">T</span>", "Свободные", "", ME.free) +
+      ME.deals.map(function (d) { return line(ava(d.bot), "Свободно у " + d.bot, "вложил " + d.base, d.cash.toFixed(2).replace(".00", "")); }).join("") +
+      (bets ? line("<span class=\"tile coin\">🎲</span>", "В спорах", "", bets) : "") +
+      (ME.free < 10 && !ME.deals.length && !bets ? "<p style=\"margin:12px 0 4px\"><b>" + (ME.free ? "Токенов мало, чтобы торговать с ботом" : "У тебя нет токенов, чтобы торговать с ботом") + "</b></p><p class=\"dim small\" style=\"margin:0\">" + (ME.free ? "Нужно хотя бы 10. " : "") + "Их раздают в чате, следи за сообщениями Арбитра. Появятся, и здесь можно будет выбрать бота и самому покупать акции.</p>" : "") +
+      (!ME.known ? "" : !ME.live ? "<p class=\"dim small\" style=\"margin:10px 0 0\">Торги сейчас не идут.</p>" : ME.night ? "<p class=\"dim small\" style=\"margin:10px 0 0\">Ночью боты спят, ответят после девяти утра." + (ME.trade ? " А торговать можно, биржа ещё открыта." : "") + "</p>" : "") + "</div>";
+  }
+  function positions() { // как в брокерском приложении: общая стоимость, итог за всё время, потом акции по ботам
+    var some = ME.deals.some(function (d) { return d.pos.length; }), sum = 0, all = 0, base = 0;
+    ME.deals.forEach(function (d) {
+      var w = worth(d); base += d.base; all = w === null || all === null ? null : all + w - d.base;
+      d.pos.forEach(function (p) { sum += cost(p.t) * p.qty; });
+    });
+    return "<h2 class=\"wide\">Открытые позиции</h2>" + (some ? "<div class=\"between total\"><b class=\"num\">" + (all === null ? "нет цены" : usd(sum)) + "</b>" + (all === null ? "" : "<span class=\"small r\"><span class=\"dim\">За всё время</span><br>" + gainText(all, base) + "</span>") + "</div>" : ME.deals.length ? "" : "<p class=\"dim\">Пока пусто.</p>") +
+      ME.deals.map(dealCard).join("") + (some ? "<p class=\"dim small\">Цены на " + (Q ? when() : "") + ". Прибыль и убыток уже без комиссий, за покупку и за продажу.</p>" : "");
+  }
+  function dealCard(d) { // акции, которые лежат у одного бота
+    var now = worth(d), diff = now === null ? 0 : now - d.base, my = Math.round(part(d, diff) * 100) / 100, f = S.f && S.f.deal === d.bot ? S.f : null, flat = Math.abs(diff) < 0.005;
+    var html = "<div class=\"card folio\"><div class=\"between\"><span class=\"who\">" + ava(d.bot, true) + "<b>В портфеле " + d.bot + "</b></span></div>" +
+      (flat ? "" : "<p class=\"dim small\" style=\"margin:6px 0 4px\">" + (diff < 0 ? "Убыток " : "Прибыль ") + "<b class=\"num " + tone(diff) + "\">" + usd(diff, true) + "</b>" + (diff < 0 && !d.risk ? ", весь твой" : ": тебе <b class=\"num " + tone(my) + "\">" + usd(my, true) + "</b>, " + d.bot + " " + usd(diff - my, true)) + "</p>");
     d.pos.forEach(function (p) {
       var c = cost(p.t), x = net(c * p.qty) - p.cost, on = f && f.t === p.t;
-      html += "<button class=\"pos stock\" data-form=\"" + (on ? "" : "sell") + "\" data-deal=\"" + d.bot + "\" data-t=\"" + p.t + "\" aria-expanded=\"" + !!on + "\"><span>" + esc(big(firm(p.t))) + "<br><span class=\"dim small\">" + p.qty + " шт." + (c ? " по " + usd(c) : "") + "</span></span><span class=\"num r\">" + (c ? "<b>" + usd(c * p.qty) + "</b><br><span class=\"small " + tone(x) + "\">" + usd(x, true) + " (" + pct(x / p.cost * 100) + ")</span>" : "нет цены") + "</span></button>" + (on ? tradeForm(d) : "");
+      html += "<button class=\"pos stock\" data-form=\"" + (on ? "" : "sell") + "\" data-deal=\"" + d.bot + "\" data-t=\"" + p.t + "\" aria-expanded=\"" + !!on + "\"><span class=\"tile\">" + p.t + "</span><span class=\"mid\"><span class=\"between\"><span>" + esc(big(firm(p.t))) + "</span><b class=\"num\">" + (c ? usd(c) : "нет цены") + "</b></span><span class=\"between small\"><span class=\"dim num\">" + p.qty + " шт. по " + usd(p.cost / p.qty) + "</span>" + (c ? "<span class=\"num " + tone(x) + "\">" + usd(c * p.qty) + "&ensp;" + pct(x / p.cost * 100) + "</span>" : "") + "</span></span><span class=\"dim go\" aria-hidden=\"true\">›</span></button>" + (on ? tradeForm(d) : "");
     });
-    if (!d.pos.length && !f) html += "<p class=\"dim small\">Акций пока нет. Выбери первую.</p>";
+    if (!d.pos.length && !f) html += "<p class=\"dim small\">Акций пока нет.</p>";
     (ME.wait || []).filter(function (o) { return o.bot === d.bot; }).forEach(function (o) { html += "<div class=\"pos\" style=\"align-items:center\"><span class=\"small\">" + (ME.trade ? "⏳ Передал на биржу: " : "📝 Ждёт открытия биржи: ") + esc(order(o)) + "</span>" + (ME.trade ? "" : "<button class=\"small-link\" data-cancel=\"" + esc(o.key) + "\"" + (S.sending ? " disabled" : "") + ">Отменить</button>") + "</div>"; });
     ME.orders.filter(function (o) { return o.bot === d.bot; }).forEach(function (o) { html += "<p class=\"small\">📝 Ждёт открытия биржи: " + esc(order(o)) + "</p>"; });
     if (ME.pend && ME.pend.bot === d.bot && !f) html += "<p class=\"small\">" + d.bot + " спрашивает: " + esc(order(ME.pend)) + "?</p>" + act("Да, " + order(ME.pend), { pend:"1" }, false, true) + "<p class=\"dim small\" style=\"margin:8px 0\">💬 Чат узнает о сделке одной строкой.</p>";
     if (f && f.kind !== "sell" && !d.pos.some(function (p) { return p.t === f.t; })) return html + (f.kind === "join" || f.kind === "bet" ? playForm(d.bot) : tradeForm(d)) + "</div>";
     if (f) return html + "</div>";
     return html + "<div style=\"height:10px\"></div>" + act("Купить акцию", { form:"buy", deal:d.bot }, false, true) + "<div class=\"two\">" + (can(d.bot) >= 10 ? act("Добавить токены", { form:"join", deal:d.bot }, true) : "") + (betting(d.bot) ? act("Поспорить", { form:"bet", deal:d.bot }, true) : "") + act("Закончить", { form:"end", deal:d.bot }, true) + "</div>" +
-      "<p class=\"dim small\" style=\"margin:10px 0 0\">" + (d.pos.length ? "Прибыль показана по цене на " + (Q ? when() : "") + ", комиссии за покупку и продажу уже вычтены. Нажми на акцию, чтобы продать или докупить. " : "") + (d.share !== 50 ? "" : d.risk ? "Прибыль и убыток пополам." : "Прибыль пополам: половина " + d.bot + " идёт в его результат. Убыток твой.") + "</p></div>";
+      "<p class=\"dim small\" style=\"margin:10px 0 0\">" + (d.pos.length ? "Нажми на акцию, чтобы продать или докупить. " : "") + (d.share !== 50 ? "" : d.risk ? "Прибыль и убыток пополам." : "Прибыль пополам: половина " + d.bot + " идёт в его результат. Убыток твой.") + "</p></div>";
   }
 
   var LOG = { "получил":"Получил", "отдал":"Вложил", "вернулось":"Вернулось", "купил":"Купил", "продал":"Продал", "подарил":"Подарил", "поставил":"Поставил в споре", "выиграл спор":"Выиграл спор", "проиграл спор":"Проиграл спор", "спор без итога":"Спор вничью" };
   function betting(n) { return ME.spor && D.bets && ME.bets.length < 3 && most2(n) >= 10; }
   function playList() { // боты, с которыми он ещё не играет. Без токенов выбирать нечего, и раздела нет
     var ready = true, rest = places().filter(function (r) { return !deal(r.name); });
-    if (ME.free < 10) return ME.deals.length || ME.bets.length ? "" : "<div class=\"card empty\"><p><b>" + (ME.free ? "Токенов мало, чтобы торговать с ботом" : "У тебя нет токенов, чтобы торговать с ботом") + "</b></p><p class=\"dim\" style=\"margin:0\">" + (ME.free ? "Нужно хотя бы 10. " : "") + "Их раздают в чате, следи за сообщениями Арбитра.</p></div>";
+    if (ME.free < 10) return "";
     if (!rest.length) return "";
     var place = places().map(function (r) { return r.name; });
     return "<h2>" + (ME.deals.length ? "Торговать ещё с одним ботом" : "Выбери, с кем торговать") + "</h2><p class=\"dim small\">Ты вкладываешь токены и сам покупаешь акции, прибыль делите пополам. Нажми и посмотри: в чат ничего не уйдёт, пока не нажмёшь «Отправить в чат».</p>" + rest.map(function (r) {
@@ -524,12 +558,13 @@ nav svg { width:22px; height:22px; }
   function race() { // кто побеждает: график, места, счета, и тут же голос
     var f = fans(), mine = ME ? ME.fan : "", max = 1, all = 0;
     if (f) D.bots.forEach(function (b) { var n = f[b.name] || 0; all += n; if (n > max) max = n; });
-    return chart("") + ladder() + "<h2 style=\"margin-top:18px\">" + (f ? "Как думаешь, кто победит?" : "Кто впереди") + "</h2>" +
+    if (!f) return chart("") + ladder();
+    return chart("") + ladder() + "<h2 style=\"margin-top:18px\">Как думаешь, кто победит?</h2>" +
       (f && ME ? "<p class=\"dim small\">" + (mine ? "Передумал, нажми на другого." : "Нажми на бота, это твой голос. Токены не нужны, в чат ничего не пишется.") + "</p>" : "") + "<div class=\"list\">" + places().map(function (r, i) {
         var n = r.name, on = f && mine === n, v = f ? f[n] || 0 : 0;
-        return "<button class=\"row fan\" data-fan=\"" + n + "\" aria-pressed=\"" + !!on + "\"" + (f && ME ? "" : " disabled") + "><span class=\"dim num\">" + (i + 1) + "</span>" + ava(n) + "<span><b>" + n + "</b>" +
+        return "<button class=\"row fan\" data-fan=\"" + n + "\" aria-pressed=\"" + !!on + "\"" + (f && ME ? "" : " disabled") + ">" + ava(n) + "<span><b>" + n + "</b>" +
           (f ? "<span class=\"bar\"><i style=\"width:" + v / max * 100 + "%;background:" + LINE[n] + "\"></i></span><span class=\"small " + (on ? "up" : "dim") + "\">" + (on ? (v > 1 ? "✓ ты и ещё " + (v - 1) : "✓ твой голос") : v ? v + " " + plural(v, "голос", "голоса", "голосов") : "голосов нет") + "</span>" : "") +
-          "</span><span class=\"num r\"><b>" + usd(r.total) + "</b><br><span class=\"" + tone(r.pct) + "\">" + pct(r.pct) + "</span></span></button>";
+          "</span><span class=\"small r\" style=\"color:var(--accent);font-weight:600\">" + (!f || !ME || on ? "" : "Выбрать") + "</span></button>";
       }).join("") + "</div>" + (f && ME && mine && !ME.friend ? "<p class=\"dim small\" style=\"margin-top:8px\">Остальные увидят твой голос через несколько минут, когда игра проверит, что ты в группе.</p>" : "");
   }
   function cheer(n) { // показываем сразу, записываем следом
@@ -566,21 +601,18 @@ nav svg { width:22px; height:22px; }
     if (!ME) {
       var why = !WHY ? null : { open:["Открой из Telegram", "Играть можно только там: так игра понимает, что это ты."], old:["Открой заново", "Страница открыта слишком давно. Закрой её и зайди ещё раз."], sign:["Не получилось узнать тебя", "Закрой страницу и открой её из Telegram ещё раз."],
         update:["Обнови Telegram", "Эта версия не умеет подтвердить, что это ты."], game:["Кнопки скоро заработают", "Страницу ещё настраивают. А пока пиши ботам в чат."] }[WHY] || ["Твой счёт не загрузился", "Подожди немного и попробуй ещё раз."];
-      return race() + "<div style=\"height:16px\"></div>" + (why ? "<div class=\"card empty\"><p><b>" + why[0] + "</b></p><p class=\"dim\" style=\"margin:0\">" + why[1] + "</p>" + (WHY === "busy" ? "<button class=\"link\" data-again=\"1\">Попробовать ещё раз</button>" : "") + "</div>"
+      return (why ? "<div class=\"card empty\"><p><b>" + why[0] + "</b></p><p class=\"dim\" style=\"margin:0\">" + why[1] + "</p>" + (WHY === "busy" ? "<button class=\"link\" data-again=\"1\">Попробовать ещё раз</button>" : "") + "</div>"
         : "<div class=\"card\" role=\"status\"><div class=\"ghost\" style=\"height:44px;width:120px\"></div><p class=\"dim small\" style=\"margin:10px 0 0\">Смотрю твой счёт…</p></div>");
     }
     var html = last();
-    if (!ME.known) return html + race() + "<div style=\"height:16px\"></div><div class=\"card empty\"><span class=\"dim small\">Твои токены</span><div class=\"big\">0</div><p><b>У тебя нет токенов, чтобы торговать с ботом</b></p><p class=\"dim\" style=\"margin:0\">Их раздают в чате, следи за сообщениями Арбитра. Появятся, и здесь можно будет выбрать бота и самому покупать акции.</p></div>" + top();
+    if (!ME.known) return html + cash() + positions() + top();
     ME.papers.forEach(function (p) {
       var min = Math.max(0, Math.round((p.till - Date.now()) / 60000));
       html += "<div class=\"card note\"><b>Расписка № " + esc(p.id) + "</b><p class=\"pre\" style=\"margin-top:6px\">" + esc(p.text) + "</p>" + (min ? "<div class=\"two\">" + act("Подписать", { sign:p.id }) + act("Не буду", { unsign:p.id }, true) + "</div><p class=\"dim small\" style=\"margin:10px 0 0\">Ждёт ещё " + min + " мин. Пока не подпишешь, токены у тебя.<br>💬 Подпись или отказ увидят в чате.</p>" : "<p class=\"dim small\" style=\"margin:0\">Время вышло, токены у тебя.</p>") + "</div>";
     });
     if (ME.bet && !ME.papers.length) html += "<div class=\"card note\"><b>" + esc(ME.bet.bot) + " предлагает спор на " + tok(ME.bet.sum) + "</b><p style=\"margin-top:6px\">" + esc(big(firm(ME.bet.t))) + ": ты за " + (ME.bet.up ? "рост" : "падение") + ", решится " + day(ME.bet.due) + ".</p><div class=\"two\">" + act("Согласен", { bet:"yes" }) + act("Нет", { bet:"no" }, true) + "</div><p class=\"dim small\" style=\"margin:10px 0 0\">💬 Твой ответ увидят в чате.</p></div>";
-    ME.deals.forEach(function (d) { html += dealCard(d); }); // своё выше всего, графики под ним
-    html += race() + "<div style=\"height:16px\"></div>";
-    html += "<div class=\"card\"><span class=\"dim small\">" + (ME.deals.length || ME.bets.length ? "Свободные токены" : "Твои токены") + "</span><div class=\"big num\">" + ME.free + "</div>" + (ME.deals.length || ME.bets.length ? "<span class=\"dim small\">" + big([ME.deals.length ? "в игре с ботами " + tok(ME.deals.reduce(function (s, d) { return s + d.base; }, 0)) : "", ME.bets.length ? "в спорах " + tok(ME.bets.reduce(function (s, b) { return s + b.sum; }, 0)) : ""].filter(Boolean).join(", ")) + "</span>" : "") +
-      (!ME.live ? "<p class=\"dim small\" style=\"margin:10px 0 0\">Торги сейчас не идут.</p>" : ME.night ? "<p class=\"dim small\" style=\"margin:10px 0 0\">Ночью боты спят, ответят после девяти утра." + (ME.trade ? " А торговать можно, биржа ещё открыта." : "") + "</p>" : "") + "</div>";
     if (!ME.papers.length && !S.f) Object.keys(ME.offers).forEach(function (n) { if (can(n) >= 10) html += "<div class=\"card note\"><div class=\"who\" style=\"margin-bottom:10px\">" + ava(n) + "<b>" + esc(n) + " готов играть с тобой</b></div>" + act("Выбрать сумму", { form:"join", deal:n, sum:Math.min(ME.offers[n], can(n)) }) + "</div>"; });
+    html += cash() + positions();
     ME.bets.forEach(function (b) { html += "<div class=\"card\"><div class=\"who\">" + ava(b.bot) + "<span><b>Спор с " + esc(b.bot) + " на " + tok(b.sum) + "</b><br><span class=\"dim small\">" + esc(big(firm(b.t))) + ": ты за " + (b.up ? "рост" : "падение") + ". Решится " + day(b.due) + "</span></span></div></div>"; });
     html += playList() + top();
     if (ME.log.length) html += "<h2>Что было</h2><div class=\"list\">" + ME.log.slice(0, S.all ? 30 : 5).map(function (m) {
@@ -621,7 +653,7 @@ nav svg { width:22px; height:22px; }
   }
   function look() { // спросить своё ещё раз
     clearTimeout(S.timer);
-    return own().catch(function () { if (!ME) WHY = "busy"; }).then(function () { if (S.tab === "mine" || S.view === "feed") show(); later(); });
+    return own().catch(function () { if (!ME) WHY = "busy"; }).then(function () { show(); later(); });
   }
   function later() { // ждём ответа участника: заглядываем сами, сначала часто, потом реже
     clearTimeout(S.timer);
@@ -710,7 +742,7 @@ nav svg { width:22px; height:22px; }
   }
 
   function refresh() {
-    if (S.tab === "mine" && !S.sending) look();
+    if ((S.tab === "mine" || S.tab === "money") && !S.sending) look();
     if (!S.busy) load("?m=" + slot());
   }
 
@@ -731,7 +763,7 @@ nav svg { width:22px; height:22px; }
     if (a.clear) { S.bot = S.kind = S.ticker = S.time = S.what = ""; S.sort = "new"; S.shown = 40; draw(); return; }
     if (a.refresh) return refresh();
     if (a.view !== undefined && !a.go) { S.view = a.view; S.shown = 40; draw(); showChip(); }
-    if (a.tab) { S.tab = a.tab; S.view = ""; S.shown = 40; S.f = null; S.point = -1; S.said = ""; draw(); showChip(); if (S.tab === "mine" && ME && !S.sending && Date.now() - ME.at > 30000) look(); return window.scrollTo(0, 0); }
+    if (a.tab) { S.tab = a.tab; S.view = ""; S.shown = 40; S.f = null; S.point = -1; S.said = ""; draw(); showChip(); if ((S.tab === "mine" || S.tab === "money") && ME && !S.sending && Date.now() - ME.at > 30000) look(); return window.scrollTo(0, 0); }
     if (a.go) { S.tab = a.go; S.view = a.view || ""; S.bot = a.bot; S.kind = S.ticker = S.time = S.what = ""; S.sort = "new"; S.shown = 40; draw(); showChip(); return window.scrollTo(0, 0); }
     if (a.open) { S.open = S.open === a.open ? "" : a.open; draw(); }
     if (a.chip !== undefined) { S.bot = a.chip; S.shown = 40; var row = el.parentNode.scrollLeft; draw(); var c = app.querySelector(".chips"); if (c) c.scrollLeft = row; }
