@@ -790,8 +790,24 @@ nav svg { width:22px; height:22px; }
   }
   function take(x) {
     if (!D || x.d.at >= D.at) D = x.d;
+    aim();
     if (x.q && (!Q || x.q.at >= Q.at)) Q = x.q;
     try { localStorage.setItem("round", JSON.stringify({ d:D, q:Q })); } catch (e) {}
+  }
+  var AIM = null, TRY = 0; // кнопка под сделкой в чате: «d-Claude-KO», открываем сделки Claude по KO
+  function aimed() {
+    var m = /[?&#]tgWebAppStartParam=d-([A-Za-z]+)(?:-([A-Z_]+))?(?:&|#|$)/.exec(location.search + location.hash);
+    if (!m || !WHO[m[1]]) return false;
+    AIM = m[2] ? { bot:m[1], t:m[2] } : null; S.tab = "deals"; S.bot = m[1];
+    return true;
+  }
+  function aim() { // сделка бывает новее того, что пришло: бумагу выбираем, когда сегодняшняя сделка появилась
+    if (!AIM || !D) return;
+    var all = D.deals.filter(function (x) { return x.bot === AIM.bot && x.t.replace(/[.-]/g, "_") === AIM.t; });
+    if (all.length) { S.ticker = all[0].t; AIM = null; }
+  }
+  function again() { // Vercel и таблица помнят данные около минуты: только что сделанную сделку спрашиваем ещё раз
+    if (TRY++ < 3) setTimeout(function () { if (S.tab === "deals" && !document.hidden) load("?m=" + slot()).then(again); }, 35000);
   }
   function slot() { return Math.floor(Date.now() / 30000); }
   function old() { return !D || Date.now() - D.at > 120000; }
@@ -825,6 +841,7 @@ nav svg { width:22px; height:22px; }
     var el = e.target.closest ? e.target.closest("button") : null;
     if (!el) return;
     var a = el.dataset;
+    AIM = null; // человек уже сам смотрит, что хочет
     if (a.choose !== undefined) { S[document.getElementById("pop").dataset.key] = a.choose; S.shown = 40; draw(); return shut(); }
     if (a.pop) return pop(a.pop);
     if (a.bell) return ring();
@@ -909,7 +926,8 @@ nav svg { width:22px; height:22px; }
   var paint = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
   tell("web_app_ready"); tell("web_app_expand");
   tell("web_app_set_header_color", { color:paint }); tell("web_app_set_background_color", { color:paint });
-  if (D && !old()) { draw(); prices(); } else load("");
+  if (aimed()) { aim(); load("?m=" + slot()).then(again); }
+  else if (D && !old()) { draw(); prices(); } else load("");
   look();
   setInterval(function () { if (!document.hidden && S.tab === "mine" && ME && ME.deals.length) prices(); }, 60000);
   setInterval(function () { if (!document.hidden && ME && !S.sending && !S.cheering && !S.f && !waits()) look(); }, 120000); // колокольчик
