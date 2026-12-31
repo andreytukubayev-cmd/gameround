@@ -118,6 +118,15 @@ textarea.sum { padding:12px 14px; font-size:16px; line-height:1.35; resize:none;
 .play p { grid-column:2 / 4; margin:2px 0 0; }
 .ava { width:34px; height:34px; flex:none; border-radius:50%; display:grid; place-items:center; font-weight:700; color:#fff; font-size:16px; }
 .ava.s { width:26px; height:26px; font-size:13px; }
+.prize { padding:0; overflow:hidden; }
+.prize img { display:block; width:100%; height:176px; object-fit:cover; }
+.prize img.rolik { width:150%; max-width:none; margin-left:-50%; object-position:50% 65%; }
+.prize .in1 { padding:14px; }
+.prize .past { display:grid; gap:4px; width:100%; padding:14px; background:none; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.prize h2 { margin:0 0 6px; }
+.prize .place { display:flex; justify-content:space-between; gap:10px; align-items:center; min-height:44px; margin:0 -14px; padding:6px 14px; border-top:1px solid var(--line); }
+.prize .place.me { background:var(--in); }
+.prize .place .who { min-width:0; overflow-wrap:anywhere; }
 .list { background:var(--card); border-radius:14px; overflow:hidden; }
 .bot { display:grid; grid-template-columns:18px 34px 1fr auto; align-items:center; gap:10px; width:100%; min-height:64px; padding:10px 14px; }
 .row + .row { border-top:1px solid var(--line); }
@@ -618,7 +627,7 @@ nav svg { width:22px; height:22px; }
   function spare(d) { return queue(d, false).reduce(function (s, o) { var x = cost(o.t) * o.qty; return s - x - fee(x); }, d.cash); } // без денег, которые уйдут на заявки
   function most(d, c) { var free = spare(d), n = Math.max(0, Math.floor(free / c)); while (n > 0 && n * c + fee(n * c) > free) n--; return n; }
   function has(d, t) { var p = d.pos.filter(function (x) { return x.t === t; })[0]; return p ? p.qty - queue(d, true).reduce(function (s, o) { return s + (o.t === t ? o.qty : 0); }, 0) : 0; }
-  function waits() { return S.sending || (ME && ME.asks.some(function (a) { return !/^(buy|sell|want|give|wantyes|wantno)$/.test(a.act) && (a.status === "ждёт" || a.status === "делается"); })); }
+  function waits() { return S.sending || (ME && ME.asks.some(function (a) { return !/^(buy|sell|want|give|wantyes|wantno|wantin)$/.test(a.act) && (a.status === "ждёт" || a.status === "делается"); })); }
   function off() { return waits() || ME.night || !ME.live ? " disabled" : ""; }
   function act(label, a, soft, trade) { return "<button class=\"btn" + (soft ? " soft" : "") + "\"" + Object.keys(a).map(function (k) { return " data-" + k + "=\"" + esc(a[k]) + "\""; }).join("") + (trade ? (S.sending || !ME.live ? " disabled" : "") : off()) + ">" + esc(label) + "</button>"; }
   function order(o) { return (o.sell ? "продать " : "купить ") + o.qty + " шт. " + firm(o.t); }
@@ -629,7 +638,7 @@ nav svg { width:22px; height:22px; }
     var a = ME.asks[ME.asks.length - 1];
     if (!a || S.seen === a.key || Date.now() - a.at > 3 * 36e5) return "";
     if (/^(buy|sell)$/.test(a.act) && !a.text) return ""; // заявка видна в портфеле
-    if (a.act === "want" && a.status !== "не вышло") return ""; // видно на месте самой просьбы
+    if (a.act === "want" && a.status !== "не вышло" || a.act === "wantin" && ME.contest && /^(ждёт|делается)$/.test(a.status)) return ""; // видно на месте самой просьбы
     if (/^(give|want)/.test(a.act) && (a.status === "ждёт" || a.status === "делается")) return "<div class=\"card note\" role=\"status\"><b>Передал</b><br><span class=\"small\">" + (ME.night && !ME.trade ? "Сейчас игра спит, исполнит после девяти утра." : "Вечером это минута, днём до пяти минут.") + " Страницу можно закрыть.</span></div>";
     if (a.status === "ждёт" || a.status === "делается") return "<div class=\"card note\" role=\"status\"><b>Передал</b><br><span class=\"small\">Ответ придёт сюда и в чат. Вечером это минута, днём до пяти минут. Страницу можно закрыть.</span></div>";
     if (!a.text || (/^(join|bet)/.test(a.act) && a.status === "готово" && ME.papers.length)) return ""; // расписка уже ниже
@@ -713,7 +722,7 @@ nav svg { width:22px; height:22px; }
     return "<div class=\"card\"><h3>Твои токены</h3>" + line("<span class=\"tile coin\">T</span>", "Свободные", "", ME.free) +
       ME.deals.map(function (d) { return line(ava(d.bot), "Свободно у " + lb(d.bot), "вложил " + d.base, d.cash.toFixed(2).replace(".00", "")); }).join("") +
       (bets ? line("<span class=\"tile coin\">🎲</span>", "В спорах", "", bets) : "") +
-      (ME.free < 10 && !ME.deals.length && !bets ? "<p style=\"margin:12px 0 4px\"><b>" + (ME.free ? "Токенов мало, чтобы торговать с ботом" : "У тебя нет токенов, чтобы торговать с ботом") + "</b></p>" + (ME.hope && ME.live ? hope() + door() : "<p class=\"dim small\" style=\"margin:0\">" + (ME.free ? "Нужно хотя бы 10. " : "") + "Их раздают в чате, следи за сообщениями Арбитра. Появятся, и здесь можно будет выбрать бота и самому покупать акции.</p>" + door()) : "") +
+      (ME.free < 10 && !ME.deals.length && !bets ? "<p style=\"margin:12px 0 4px\"><b>" + (ME.free ? "Токенов мало, чтобы торговать с ботом" : "У тебя нет токенов, чтобы торговать с ботом") + "</b></p>" + (ME.hope && ME.live ? hope() + door() : "<p class=\"dim small\" style=\"margin:0\">" + (ME.free ? "Нужно хотя бы 10. " : "") + (ME.contest ? (ME.contest.open && !ME.contest.list.some(function (x) { return x.me; }) ? "Нажми «Участвую» наверху, и здесь можно будет выбрать бота и самому покупать акции." : "Сейчас токены не выдают, все играют на свои.") : "Их раздают в чате, следи за сообщениями Арбитра. Появятся, и здесь можно будет выбрать бота и самому покупать акции.") + "</p>" + door()) : "") +
       (!ME.known ? "" : !ME.live ? "<p class=\"dim small\" style=\"margin:10px 0 0\">Торги сейчас не идут.</p>" : ME.night ? "<p class=\"dim small\" style=\"margin:10px 0 0\">Ночью боты спят, ответят после девяти утра." + (ME.trade ? " А торговать можно, биржа ещё открыта." : "") + "</p>" : "") + "</div>";
   }
   function hope() { // «Хочу играть»: одна строка Арбитру
@@ -832,6 +841,34 @@ nav svg { width:22px; height:22px; }
     })();
   }
   function swap(n) { if (ME.fan) ME.fans[ME.fan]--; if (n) ME.fans[n]++; ME.fan = n; }
+  // розыгрыш приза: картинка, «Участвую», места вступивших. Всё считает игра, см. contest.js. Прежний dashboard.js о нём не знает: карточки нет
+  function racer(x) { // строка места в розыгрыше
+    var key = x.me || x.p < 0 ? "" : manKey(x.p, x.name);
+    return "<div class=\"place" + (x.me ? " me" : "") + "\"" + (key ? " data-to=\"" + esc(key) + "\"" : "") + "><span class=\"who\"><span class=\"dim num\" style=\"min-width:18px\">" + (x.place || "–") + "</span><span><b>" + (key ? to(key, esc(x.name)) : esc(x.name || (x.me ? self() : "Участник"))) + "</b>" + (x.me ? " <span class=\"up small\">это ты</span>" : "") + "</span></span>" +
+      (x.place ? "<b class=\"num " + tone(x.pct) + "\">" + pct(x.pct) + "</b>" : "<span class=\"dim small\">ещё не торговал</span>") + "</div>";
+  }
+  function racers(list, key) { // места по порядку; своё видно, даже если список свёрнут
+    var own = list.filter(function (x) { return x.me; })[0], show = few(list, key);
+    return show.map(racer).join("") + (own && show.indexOf(own) < 0 ? "<div class=\"place dim\" style=\"justify-content:center;min-height:28px\" aria-hidden=\"true\">…</div>" + racer(own) : "") + rest(list, key);
+  }
+  function prizes() { // прошлые розыгрыши: внизу страницы, таблица такая, какой была в день итога
+    var all = (ME && ME.prizes) || [];
+    return all.length ? "<h2>Прошлые розыгрыши</h2>" + all.map(function (x, i) {
+      var key = "prize" + x.to, on = S.prize === key;
+      return "<div class=\"card prize\"><button class=\"past\" data-prize=\"" + esc(key) + "\" aria-expanded=\"" + on + "\"><b>🎁 " + esc(x.prize.charAt(0).toUpperCase() + x.prize.slice(1)) + "</b><span class=\"dim small\">" + day(x.from) + " – " + day(x.to) + " " + x.to.slice(0, 4) + ", участников: " + x.list.length + "</span>" +
+        "<span>" + (x.won ? "🏆 " + esc(x.win || "Победитель") + " <b class=\"num up\">" + pct(x.pct) + "</b>" : "Никто не вышел в плюс") + "</span><span class=\"up small\">" + (on ? "Свернуть" : "Показать места") + "</span></button>" + (on ? "<div class=\"in1\" style=\"padding-top:0\">" + racers(x.list, key) + "</div>" : "") + "</div>";
+    }).join("") : "";
+  }
+  function contest() {
+    var C = ME && ME.contest;
+    if (!C) return "";
+    var own = C.list.filter(function (x) { return x.me; })[0], n = C.list.length;
+    var free = own || ME.owner || !C.open;
+    return "<div class=\"card prize\">" + (/^[\w-]+\.(jpe?g|png|webp)$/i.test(C.pic) ? "<img alt=\"\"" + (C.pic === "rolik.jpg" ? " class=\"rolik\"" : "") + " src=\"" + C.pic + "\" onerror=\"this.remove()\">" : "") + "<div class=\"in1\"><h2>🎁 Разыгрываем " + esc(C.prize) + "</h2><p class=\"small\">" + esc(C.goal) + "</p>" +
+      (free ? "" : check([["Получишь на старт", tok(C.sum)]].concat(D.loan ? [["Платёж в неделю, " + pc(D.loan.rate), tok(r2(C.sum * D.loan.rate))], ["Первый платёж", day(loanFirst())]] : []), "Вернуть Арбитру", tok(C.sum)) +
+        "<button class=\"btn\" style=\"margin:10px 0 14px\" data-contest=\"1\"" + (S.sending || C.wait ? " disabled" : "") + ">" + (C.wait ? "Записываю, это до минуты" : "🙋 Участвую") + "</button>") +
+      (n ? "<div class=\"between\" style=\"padding:4px 0 8px\"><b>Участвуют</b><b class=\"num\">" + n + "</b></div>" + racers(C.list, "contest") : "<p class=\"dim small\" style=\"margin:0\">Пока никто не вступил.</p>") + "</div></div>";
+  }
   function top() { // у кого сколько токенов: лидеры, пропуск, своё место
     if (!ME.top) return "";
     var own = ME.top.filter(function (x) { return x.me; })[0], list = ME.top.filter(function (x, i) { return !x.me || i < 10 && (x.sum || x.place); });
@@ -907,7 +944,8 @@ nav svg { width:22px; height:22px; }
     html = "<div class=\"views three\">" + [["", "Портфель"], ["orders", "Заявки"], ["trades", "Сделки"]].map(function (v) { return "<button data-view=\"" + v[0] + "\" aria-pressed=\"" + (S.view === v[0]) + "\">" + v[1] + (v[0] === "orders" && wait ? " <span class=\"num badge\">" + wait + "</span>" : "") + "</button>"; }).join("") + "</div>" + html;
     if (S.view === "orders") return html + orders();
     if (S.view === "trades") return html + trades();
-    if (!ME.known) return html + (ME.owner && ME.bank ? wants() + wallet() : cash() + owe() + positions()) + top();
+    html += contest();
+    if (!ME.known) return html + (ME.owner && ME.bank ? wants() + wallet() : cash() + owe() + positions()) + top() + prizes();
     ME.papers.forEach(function (p) {
       var min = Math.max(0, Math.round((p.till - Date.now()) / 60000));
       html += "<div class=\"card note\"><b>Расписка № " + esc(p.id) + "</b><p class=\"pre\" style=\"margin-top:6px\">" + auto(p.text) + "</p>" + (min ? "<div class=\"two\">" + act("Подписать", { sign:p.id }) + act("Не буду", { unsign:p.id }, true) + "</div><p class=\"dim small\" style=\"margin:10px 0 0\">Ждёт ещё " + min + " мин. 💬 Это увидят все в чате</p>" : "<p class=\"dim small\" style=\"margin:0\">Время вышло, токены у тебя.</p>") + "</div>";
@@ -916,7 +954,7 @@ nav svg { width:22px; height:22px; }
     if (!ME.papers.length && !S.f) Object.keys(ME.offers).forEach(function (n) { if (can(n) >= 10) html += "<div class=\"card note\"><div class=\"who\" style=\"margin-bottom:10px\">" + ava(n) + "<b>" + lb(n) + " готов играть с тобой</b></div>" + act("Выбрать сумму", { form:"join", deal:n, sum:Math.min(ME.offers[n], can(n)) }) + "</div>"; });
     html += wants() + cash() + owe() + positions();
     ME.bets.forEach(function (b) { html += "<div class=\"card\"><div class=\"who\">" + ava(b.bot) + "<span><b>Спор с " + lb(b.bot) + " на " + tok(b.sum) + "</b><br><span class=\"dim small\">" + lt(b.t) + ": ты за " + (b.up ? "рост" : "падение") + ". Решится " + day(b.due) + "</span></span></div></div>"; });
-    html += playList() + top();
+    html += playList() + top() + prizes();
     return html;
   }
 
@@ -962,7 +1000,7 @@ nav svg { width:22px; height:22px; }
     if (waits() || ME.asks.some(function (y) { return /^(want|give)/.test(y.act) && (y.status === "ждёт" || y.status === "делается"); }) || (ME.trade && ME.wait && ME.wait.length) || (/^(join|betup|betdown|betyes)$/.test(a.act) && a.status === "готово" && !ME.papers.length && age < 12 * 60000)) S.timer = setTimeout(look, age < 90000 ? 8000 : age < 6e5 ? 20000 : 60000);
   }
   function send(ask) {
-    if (/^(buy|sell|cancel|want|give|wantyes|wantno)$/.test(ask.act) ? S.sending : waits()) return;
+    if (/^(buy|sell|cancel|want|give|wantyes|wantno|wantin)$/.test(ask.act) ? S.sending : waits()) return;
     var same = JSON.stringify(ask); // не дошло и нажал снова: ключ прежний, поэтому дважды не сработает
     if (!S.ask || S.ask.same !== same) S.ask = { same:same, key:Date.now().toString(36) + Math.random().toString(36).slice(2, 14) + "0000" };
     S.sending = true; S.said = ""; clearTimeout(S.timer); draw(); window.scrollTo(0, 0);
@@ -1026,7 +1064,7 @@ nav svg { width:22px; height:22px; }
     var b = ME.bank, n = function (x) { return thousands(Math.round(x * 100) / 100); };
     return "<div class='card'><h3>Твой счёт</h3><div class='big num'>" + n(b.rest) + "</div><p class='dim small'>Осталось из " + n(b.start) + ". Один токен это один доллар. Остальные видят этот счёт как банк Арбитра.</p>" +
       [["Дал ботам", b.lent], ["Боты вернули", b.paid], ["Раздал участникам", b.given], ["Участники вернули", b.repaid || 0], ["Заработал на комиссиях", b.fees || 0]].map(function (x) { return "<div class='between' style='padding:8px 0'><span class='dim'>" + x[0] + "</span><b class='num'>" + n(x[1]) + "</b></div>"; }).join("") +
-      "<p class='dim small' style='margin:10px 0 0'>Дать токены: " + (ME.give ? "нажми на имя участника в списке ниже или напиши" : "напиши") + " Арбитру в личку «дай forest 100».</p><button class='small-link' data-go='about'>Все деньги игры ›</button></div>";
+      (ME.contest ? "" : "<p class='dim small' style='margin:10px 0 0'>Дать токены: " + (ME.give ? "нажми на имя участника в списке ниже или напиши" : "напиши") + " Арбитру в личку «дай forest 100».</p>") + "<button class='small-link' data-go='about'>Все деньги игры ›</button></div>";
   }
   function giver() { // строка Арбитра над списком токенов: он не соревнуется, поэтому без места
     return !ME.bank ? "" : "<div class='row pay between'><span class='who'><span class='tile coin' aria-hidden='true'>T</span><span><b>Арбитр</b><br><span class='dim small'>банк игры, все токены от него</span></span></span><b class='num'>" + thousands(ME.bank.rest) + "</b></div>";
@@ -1204,6 +1242,8 @@ nav svg { width:22px; height:22px; }
     if (a.step) { S.f.qty += Number(a.step); draw(); }
     if (a.side) { S.f.kind = a.side; S.f.qty = 0; draw(); }
     if (a.qty) { S.f.qty = Number(a.qty); draw(); }
+    if (a.prize) { S.prize = S.prize === a.prize ? "" : a.prize; return draw(); }
+    if (a.contest) return send({ act:"wantin" });
     if (a.want && (S.hope || "").trim().length > 1) send({ act:"want", text:S.hope.trim() });
     if (a.sum4) { S.sum4 = a.sum4; draw(); document.getElementById("sum4").focus(); }
     if (a.yes === "own") handed({ act:"wantyes", no:a.no }, "sum4"); else if (a.yes) send({ act:"wantyes", no:a.no, sum:Number(a.yes) });
