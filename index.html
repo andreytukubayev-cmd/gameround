@@ -89,7 +89,11 @@ textarea.sum { padding:12px 14px; font-size:16px; line-height:1.35; resize:none;
 .slip .btn { width:calc(100% - 28px); margin:0 14px 14px !important; }
 .slip .bill { margin:12px 14px 14px; }
 .slip > p { padding:0 14px 14px; }
-.story > button:first-child { padding:14px; min-height:48px; } .story > p { margin:0; padding:0 14px 12px; } .log { margin:0 14px 14px; padding:12px; border-radius:10px; background:var(--in); font:13px/1.5 ui-monospace,Menlo,Consolas,"Roboto Mono",monospace; overflow-wrap:anywhere; } .log div + div { margin-top:8px; }
+.story { border:1px solid rgba(var(--c),.45); border-left:5px solid rgb(var(--c)); background:rgba(var(--c),.09); border-radius:14px; margin-bottom:12px; overflow:hidden; } .story > button { display:block; width:100%; padding:14px; min-height:52px; color:rgb(var(--c)); } .story .go { font-size:20px; line-height:1; } .story .in { padding:0 12px 14px; } .story .in p { margin:0 2px 12px; }
+.idea { border-left:3px solid rgb(var(--c)); background:var(--card); border-radius:4px 10px 10px 4px; padding:8px 10px; margin-bottom:8px; font-size:15px; line-height:1.38; } .idea > b { color:rgb(var(--c)); } .idea > .dim { font-size:13px; } .idea + p { padding-top:4px; }
+.log { margin:0 0 12px; padding:12px; border-radius:10px; background:var(--card); font:13px/1.5 ui-monospace,Menlo,Consolas,"Roboto Mono",monospace; overflow-wrap:anywhere; } .log div + div { margin-top:8px; }
+.s-start{--c:122,62,200} .s-why{--c:11,107,125} .s-how{--c:168,72,8} .k0{--c:190,40,90} .k1{--c:168,72,8} .k2{--c:122,90,0} .k3{--c:15,115,60} .k4{--c:11,107,125} .k5{--c:36,84,205} .k6{--c:122,62,200} .k7{--c:165,40,150}
+.dark .s-start{--c:196,161,255} .dark .s-why{--c:95,212,230} .dark .s-how{--c:255,176,102} .dark .k0{--c:255,150,180} .dark .k1{--c:255,176,102} .dark .k2{--c:240,208,90} .dark .k3{--c:110,225,150} .dark .k4{--c:95,212,230} .dark .k5{--c:140,175,255} .dark .k6{--c:196,161,255} .dark .k7{--c:245,150,235}
 .won { background:linear-gradient(90deg, rgba(38,140,62,.38), rgba(38,140,62,.06)); }
 .lost { background:linear-gradient(90deg, rgba(200,50,45,.34), rgba(200,50,45,.05)); }
 .views button { min-height:44px; border-radius:11px; text-align:center; font-weight:600; color:var(--dim); }
@@ -302,7 +306,7 @@ nav svg { width:22px; height:22px; }
     var all = 0, known = true;
     var html = "<div class=\"tab num\" role=\"table\"><div class=\"dim\" role=\"row\"><span role=\"columnheader\">" + (head || "Акция") + "</span><span role=\"columnheader\">Шт.</span><span role=\"columnheader\">Брал</span><span role=\"columnheader\">Сейчас</span><span role=\"columnheader\">Прибыль</span></div>" + rows.map(function (p) {
       var c = cost(p.t), x = c && p.cost ? net(c * p.qty) - p.cost : null, n = p.label ? "" : D.names[p.t], long = n && n.length > 12; // у фондов название длинное: оно строкой ниже
-      if (x !== null && p.d) x = part(p.d, x); // акции игрока: только его чистая часть
+      if (x !== null && p.d) x = one(p.d, x).mine; // акции игрока: только его чистая часть
       if (!p.who) { if (x === null) known = false; else all += x; }
       return "<div role=\"row\"><span role=\"cell\">" + (p.label || lt(p.t, n && n !== p.t && !long ? esc(big(n)) + " <span class=\"dim\">" + esc(p.t) + "</span>" : esc(p.t))) + "</span><span role=\"cell\">" + p.qty + "</span><span role=\"cell\">" + (p.avg ? usd(p.avg) : "–") + "</span><span role=\"cell\">" + (c ? usd(c) : "–") + "</span><span role=\"cell\" class=\"" + (x === null ? "" : tone(x)) + "\">" + (x === null ? "–" : usd(x, true)) + "</span>" +
         (long ? "<span class=\"long dim\">" + esc(big(n)) + "</span>" : "") + (p.who ? "<span class=\"whose\">" + p.who + "</span>" : "") + "</div>";
@@ -525,14 +529,14 @@ nav svg { width:22px; height:22px; }
 
   var SAY = {
     lend: function (m) { return "дал в долг " + m.to; }, "return": function (m) { return "вернул долг " + m.from; }, forgive: function (m) { return "простил долг " + m.to; },
-    tax: function () { return "заплатил налог с прибыли за сезон"; },
+    tax: function () { return "заплатил налог с закрытых сделок"; }, taxBack: function () { return "закрыл убыток, лишний налог вернулся"; },
     pay: function () { return "заплатил Арбитру по рассрочке"; }, unpay: function (m) { return "вернул часть платежа " + m.from; },
     send: function (m) { return "отдал токены насовсем, получил " + m.to; }
   };
   var WITH = { // бот и человек вместе: имя стоит впереди, поэтому его не надо склонять
     join: function () { return "начали играть вместе"; }, joinOther: function () { return ": токены взяты в торговлю"; }, joinBack: function () { return ": токены вернулись участнику"; }, joinPay: function () { return ": токены ушли на платёж Арбитру"; },
     joinBuy: function (m) { return ": куплено " + m.qty + " шт. " + firm(m.t) + " по " + usd(m.price); }, joinSell: function (m) { return ": продано " + m.qty + " шт. " + firm(m.t) + " по " + usd(m.price); },
-    joinTax: function () { return ": налог с прибыли участника"; }, joinShare: function (m) { return "поделили прибыль, это доля " + m.from; }, joinLoss: function (m) { return "поделили убыток, это доля " + m.from; },
+    joinTax: function () { return ": налог с прибыли участника"; }, joinTaxBack: function () { return ": участнику вернулся лишний налог"; }, joinShare: function (m) { return "поделили прибыль, это доля " + m.from; }, joinLoss: function (m) { return "поделили убыток, это доля " + m.from; },
     gift: function (m) { return ": токены в подарок для " + m.from; }, bet: function (m) { return "поспорили, это ставка " + m.from; },
     betWon: function (m) { return "спорили, выиграл " + m.from; }, betLost: function (m, n) { return "спорили, выиграл " + n; }, betDraw: function () { return "спорили, вышла ничья"; }
   };
@@ -543,7 +547,7 @@ nav svg { width:22px; height:22px; }
   }
   function feed() {
     var list = D.deals.map(function (d, i) { return { day:d.day, row:d.row, n:i, d:d, bots:[d.bot], group:"deal" }; }).concat(D.moves.map(function (m, i) {
-      return { day:m.day, row:m.row + 0.5, n:i, m:m, bots:[m.from, m.to], group:/^(lend|return|forgive|pay|unpay|send|tax)$/.test(m.kind) ? "debt" : "join" };
+      return { day:m.day, row:m.row + 0.5, n:i, m:m, bots:[m.from, m.to], group:/^(lend|return|forgive|pay|unpay|send|tax|taxBack)$/.test(m.kind) ? "debt" : "join" };
     })).filter(function (e) { return (!S.bot || e.bots.indexOf(S.bot) >= 0) && inTime(e.day) && (!S.what || S.what === e.group); })
       .sort(function (a, b) { return a.day !== b.day ? (a.day < b.day ? 1 : -1) : b.row - a.row || b.n - a.n; });
     var html = views([["", "Сделки ботов"], ["feed", "Все движения"]]) + chips() + "<div class=\"sel\">" + select("what", "Что показать", [["","Всё подряд"],["deal","Сделки"],["debt","Долги и платежи"],["join","Дела с участниками"]]) + select("time", "Период", TIMES) + "</div>";
@@ -563,13 +567,21 @@ nav svg { width:22px; height:22px; }
   function worth(d) { var sum = d.cash; for (var i = 0; i < d.pos.length; i++) { var c = cost(d.pos[i].t); if (!c) return null; sum += net(c * d.pos[i].qty); } return sum; }
   function net(x) { return x - fee(x); }
   function r2(x) { return Math.round((x + 1e-9) * 100) / 100; } // копейки как в игре
-  function tax(x) { return r2(Math.max(0, x) * (D.tax || 0)); } // налог с прибыли
+  function rate(x) { return r2(Math.max(0, x) * (D.tax || 0)); }
+  // Как joinPart() и dealPart() в игре. Налог с общего итога законченных за год дел, берётся разница с уже взятым; d.year: этот итог и взятое, d.got: итог проданного в этом деле
+  function whole(d, net) {
+    var y = d.year || { net:0, paid:0 }; net = r2(net);
+    var t = r2(rate(y.net + net) - y.paid), cut = net > 0 ? r2(Math.max(0, net - t) * d.share / 100) : d.share === 50 && d.risk ? r2(net / 2) : 0;
+    return { tax:t, cut:cut, mine:r2(net - t - cut) };
+  }
+  function one(d, pnl) { var g = d.got || 0, a = whole(d, g), b = whole(d, g + pnl); return { tax:r2(b.tax - a.tax), cut:r2(b.cut - a.cut), mine:r2(b.mine - a.mine) }; } // одна сделка: насколько от неё меняется итог дела
+  function taxRow(t, won) { return !D.tax || !won && Math.abs(t) < 0.005 ? null : t < -0.004 ? ["Налог станет меньше", usd(-t, true)] : ["Налог " + pc(D.tax), usd(t ? -t : 0)]; } // won: сделка в плюс, строка нужна и с нулём
   // что из прибыли после комиссий на самом деле его: минус налог, минус доля бота. Людям показываем только это
-  function part(d, diff) { diff = r2(diff); var left = r2(diff - tax(diff)); return diff > 0 ? left - r2(left * d.share / 100) : d.share === 50 && d.risk ? diff / 2 : diff; }
+  function part(d, diff) { return whole(d, diff).mine; }
   function pc(x) { return String(Math.round(x * 1000) / 10).replace(".", ",") + "%"; }
   function netWord() { return "после комиссий" + (D.tax ? " и налога " + pc(D.tax) : ""); }
   // из чего получилась его чистая прибыль: строки для расчёта под суммой
-  function split(d, diff) { return "<span>Прибыль после комиссий</span><span class=\"num\">" + usd(diff, true) + "</span>" + (D.tax ? "<span>Налог " + pc(D.tax) + "</span><span class=\"num\">" + usd(-tax(diff), true) + "</span>" : "") + (d.share ? "<span>Доля " + lb(d.bot) + "</span><span class=\"num\">" + usd(part(d, diff) + tax(diff) - r2(diff), true) + "</span>" : "") + "<b>Твоя чистая прибыль</b><b class=\"num up\">" + usd(part(d, diff), true) + "</b>"; }
+  function split(d, diff) { var x = one(d, diff); return "<span>Прибыль после комиссий</span><span class=\"num\">" + usd(diff, true) + "</span>" + (D.tax ? "<span>Налог " + pc(D.tax) + "</span><span class=\"num\">" + usd(-x.tax) + "</span>" : "") + (d.share ? "<span>Доля " + lb(d.bot) + "</span><span class=\"num\">" + usd(-x.cut) + "</span>" : "") + "<b>Твоя чистая прибыль</b><b class=\"num up\">" + usd(x.mine, true) + "</b>"; }
   function zero(p) { return D.fee ? (p.cost + D.fee[0]) / (1 - D.fee[1]) / p.qty : p.cost / p.qty * 1.01; } // при какой цене продажа выйдет в ноль
   function risky(n) { var d = deal(n); return d ? d.risk : ME.half; } // убыток пополам, как в старых расписках
   function can(n) { var b = D.bots.filter(function (x) { return x.name === n; })[0]; return !risky(n) ? Math.floor(ME.free) : Math.min(200, Math.max(0, Math.floor(2 * b.cash)), Math.floor(ME.free)); } // больше бот не потянет: половину убытка закрывает он
@@ -583,17 +595,17 @@ nav svg { width:22px; height:22px; }
   function tradeCheck(d, t, qty, sell) { // покупка или продажа; числа те же, что запишет игра
     var c = cost(t), sum = c * qty, pay = fee(sum), first = [[(sell ? "Продажа " : "Акции ") + qty + " × " + usd(c), usd(sum)]].concat(feeLines(pay, sum, sell));
     if (!sell) return check(first, "Итого", "≈ " + usd(sum + pay));
-    var p = d.pos.filter(function (x) { return x.t === t; })[0], paid = p.cost * qty / p.qty, gain = sum - pay - paid, mine = part(d, gain);
-    return check(first.concat([["Купил за", usd(-paid)]], gain > 0.004 ? [D.tax ? ["Налог " + pc(D.tax), usd(-tax(gain))] : null, d.share ? ["Доля " + d.bot, usd(mine + tax(gain) - r2(gain))] : null, ["Твоя чистая прибыль", usd(mine, true), true, "up"]]
-      : gain < -0.004 ? [d.risk ? ["Доля " + d.bot, usd(mine - gain, true)] : null, ["Твой убыток", usd(mine, true), true, "down"]] : []), "На счёт у " + d.bot, "≈ " + usd(sum - pay));
+    var p = d.pos.filter(function (x) { return x.t === t; })[0], paid = p.cost * qty / p.qty, gain = sum - pay - paid, mine = one(d, gain);
+    return check(first.concat([["Купил за", usd(-paid)]], Math.abs(gain) > 0.004 ? [taxRow(mine.tax, gain > 0), Math.abs(mine.cut) > 0.004 ? ["Доля " + d.bot, usd(-mine.cut, true)] : null, [gain > 0 ? "Твоя чистая прибыль" : "Твой убыток", usd(mine.mine, true), true, tone(mine.mine)]] : [])
+      , "На счёт у " + d.bot, "≈ " + usd(sum - pay));
   }
   function endCheck(d) { // закончить дело: из чего сложится то, что вернётся
     var all = 0, fees = 0, arbs = 0, w = worth(d);
     if (w === null) return "";
     d.pos.forEach(function (p) { var x = cost(p.t) * p.qty; all += x; fees += fee(x); arbs += r2(x * (D.arb || 0)); });
-    var diff = w - d.base, mine = part(d, diff), back = r2(mine + tax(diff) - r2(diff));
+    var x = whole(d, w - d.base), mine = x.mine, back = -x.cut;
     return check([d.pos.length ? ["Продажа акций", usd(all)] : null, d.pos.length ? ["Комиссия брокеру", usd(arbs - fees)] : null, arbs ? ["Арбитру " + pc(D.arb), usd(-arbs)] : null, ["Свободно у " + d.bot, usd(d.cash)],
-      diff > 0.004 && D.tax ? ["Налог " + pc(D.tax), usd(-tax(diff))] : null, Math.abs(back) > 0.004 ? ["Доля " + d.bot, usd(back, true)] : null, Math.abs(mine) > 0.004 ? [mine > 0 ? "Твоя чистая прибыль" : "Твой убыток", usd(mine, true), true, tone(mine)] : null], "Вернётся тебе", "≈ " + usd(d.base + mine));
+      x.tax < -0.004 ? ["Вернут лишний налог", usd(-x.tax, true)] : taxRow(x.tax, w - d.base > 0.004), Math.abs(back) > 0.004 ? ["Доля " + d.bot, usd(back, true)] : null, Math.abs(mine) > 0.004 ? [mine > 0 ? "Твоя чистая прибыль" : "Твой убыток", usd(mine, true), true, tone(mine)] : null], "Вернётся тебе", "≈ " + usd(d.base + mine));
   }
   function loanFirst() { // когда спишется первый платёж, если взять сегодня: те же правила, что в loan.js
     var a = new Date(new Date(D.today + "T00:00:00Z").getTime() + 3 * 864e5), b = new Date("2027-01-09T00:00:00Z");
@@ -743,12 +755,12 @@ nav svg { width:22px; height:22px; }
       ME.deals.map(dealCard).join("") + (some ? "<p class=\"dim small\">Цены на " + (Q ? when() : "") + "</p>" : "");
   }
   function dealCard(d) { // акции, которые лежат у одного бота
-    var now = worth(d), diff = now === null ? 0 : now - d.base, my = Math.round(part(d, diff) * 100) / 100, f = S.f && S.f.deal === d.bot ? S.f : null, flat = Math.abs(diff) < 0.005;
+    var now = worth(d), diff = now === null ? 0 : now - d.base, all = whole(d, diff), my = all.mine, f = S.f && S.f.deal === d.bot ? S.f : null, flat = Math.abs(diff) < 0.005;
     var html = "<div class=\"card folio\"><div class=\"between\"><span class=\"who\">" + ava(d.bot, true) + "<b>В портфеле " + lb(d.bot) + "</b></span></div>" +
       (flat ? "" : "<p class=\"small\" style=\"margin:6px 0 4px\">" + (diff < 0 ? "<span class=\"dim\">Убыток</span> <b class=\"num down\">" + usd(my, true) + "</b><span class=\"dim\">" + (d.risk ? ", это твоя половина" : ", весь твой") + "</span>"
-        : "Твоя чистая прибыль <b class=\"num up\">" + usd(my, true) + "</b><br><span class=\"dim\">Всего " + usd(diff) + (D.tax ? ", из них налог " + usd(tax(diff)) : "") + (d.share ? ", " + d.bot + " " + usd(diff - tax(diff) - my) : "") + "</span>") + "</p>");
+        : "Твоя чистая прибыль <b class=\"num up\">" + usd(my, true) + "</b><br><span class=\"dim\">Всего " + usd(diff) + (all.tax > 0.004 ? ", из них налог " + usd(all.tax) : "") + (d.share ? ", " + d.bot + " " + usd(all.cut) : "") + "</span>") + "</p>");
     d.pos.forEach(function (p) {
-      var c = cost(p.t), x = part(d, net(c * p.qty) - p.cost), on = f && f.t === p.t;
+      var c = cost(p.t), x = one(d, net(c * p.qty) - p.cost).mine, on = f && f.t === p.t;
       html += "<button class=\"pos stock\" data-form=\"" + (on ? "" : "sell") + "\" data-deal=\"" + d.bot + "\" data-t=\"" + p.t + "\" aria-expanded=\"" + !!on + "\"><span class=\"tile\">" + p.t + "</span><span class=\"mid\"><span class=\"between\"><span>" + esc(big(firm(p.t))) + "</span><b class=\"num\">" + (c ? usd(c) : "нет цены") + "</b></span><span class=\"between small\"><span class=\"dim num\">" + p.qty + " шт. по " + usd(p.cost / p.qty) + "</span>" + (c ? "<span class=\"num " + tone(x) + "\">" + usd(c * p.qty) + "&ensp;" + pct(x / p.cost * 100) + "</span>" : "") + "</span></span><span class=\"dim go\" aria-hidden=\"true\">›</span></button>" + (on ? tradeForm(d) : "");
     });
     if (!d.pos.length && !f) html += "<p class=\"dim small\">Акций пока нет.</p>";
@@ -843,12 +855,13 @@ nav svg { width:22px; height:22px; }
     return list.length ? list.join("") + "<p class=\"dim small\">Сделка пройдёт по цене биржи в ту минуту, когда заявка исполнится.</p>" : "<div class=\"card empty\"><p><b>Заявок нет</b></p><p class=\"dim\" style=\"margin:0\">Купишь или продашь, когда биржа закрыта, и заявка подождёт здесь до открытия.</p>" + start() + "</div>";
   }
   function stamp(at) { var a = new Date(at); return a.getDate() + " " + MONTHS[a.getMonth()] + ", " + ("0" + a.getHours()).slice(-2) + ":" + ("0" + a.getMinutes()).slice(-2); }
+  function sold(d) { return { bot:d.bot, share:d.share === undefined ? 50 : d.share, risk:d.risk, got:d.got, year:d.year }; } // каким было дело перед этой продажей
   function trades() { // свои сделки: нажал, раскрылись подробности
     var all = ME.trades || [], log = ME.log || [];
     var html = all.length ? all.slice(0, S.shown).map(function (d, i) {
-      var id = String(all.length - i), open = S.deal === id, mine = d.sell ? part({ share:d.share === undefined ? 50 : d.share, risk:d.risk }, d.pnl) : 0, gone = d.sell && Math.abs(d.pnl) >= 0.005, line = function (a, b, c) { return "<span>" + a + "</span><span class=\"num " + (c || "") + "\">" + b + "</span>"; };
+      var id = String(all.length - i), open = S.deal === id, mine = d.sell ? one(sold(d), d.pnl).mine : 0, gone = d.sell && Math.abs(d.pnl) >= 0.005, line = function (a, b, c) { return "<span>" + a + "</span><span class=\"num " + (c || "") + "\">" + b + "</span>"; };
       return "<div class=\"card slip\"><button data-deal-open=\"" + id + "\" aria-expanded=\"" + open + "\"><span class=\"slip-top small between\"><span class=\"dim\">" + day(d.day) + (d.time ? ", " + d.time : "") + "</span><span class=\"dim go\" aria-hidden=\"true\">" + (open ? "⌃" : "›") + "</span></span><span class=\"slip-body" + (gone ? d.pnl > 0 ? " won" : " lost" : "") + "\"><span class=\"tile\">" + esc(d.t) + "</span><span>" + (d.sell ? "Продажа " : "Покупка ") + "<b class=\"num\">" + d.qty + "</b> шт. <b>" + esc(big(firm(d.t))) + "</b> по <b class=\"num\">" + usd(d.price) + "</b>" + (gone ? (d.pnl > 0 ? ", чистая прибыль " : " с убытком ") + "<b class=\"num " + tone(d.pnl) + "\">" + usd(Math.abs(mine)) + "</b>" : "") + "</span></span></button>" +
-        (open ? "<div class=\"bill\">" + line("Акция", lt(d.t)) + line("Портфель", lb(d.bot)) + line("Время", d.time || "не записано") + line(d.sell ? "Продал на" : "Купил на", usd(d.price * d.qty)) + feeRows(d.fee, d.arb) + line(d.sell ? "Получил" : "Потратил", usd(Math.abs(d.money))) + (d.sell ? line("Купил с комиссией за", usd(d.money - d.pnl)) + (d.pnl > 0.004 ? split({ bot:d.bot, share:d.share === undefined ? 50 : d.share }, d.pnl) : line("Убыток с комиссиями", usd(d.pnl, true), tone(d.pnl))) : "") + "</div>"  : "") + "</div>";
+        (open ? "<div class=\"bill\">" + line("Акция", lt(d.t)) + line("Портфель", lb(d.bot)) + line("Время", d.time || "не записано") + line(d.sell ? "Продал на" : "Купил на", usd(d.price * d.qty)) + feeRows(d.fee, d.arb) + line(d.sell ? "Получил" : "Потратил", usd(Math.abs(d.money))) + (d.sell ? line("Купил с комиссией за", usd(d.money - d.pnl)) + (d.pnl > 0.004 ? split(sold(d), d.pnl) : line("Убыток с комиссиями", usd(d.pnl, true), tone(d.pnl))) : "") + "</div>"  : "") + "</div>";
     }).join("") + (all.length > S.shown ? "<button class=\"link\" data-more=\"1\">Показать ещё</button>" : "") : "<div class=\"card empty\"><p><b>Сделок пока нет</b></p><p class=\"dim\" style=\"margin:0\">Здесь будут твои покупки и продажи.</p>" + start() + "</div>";
     if (log.length) html += "<h2>Движение токенов</h2><div class=\"list\">" + log.slice(0, S.all ? 30 : 5).map(function (m) {
       return "<div class=\"row pay between\"><span>" + (m.what === "получил" ? "Получил от Арбитра" : LOG[m.what] || esc(big(m.what))) + "<br><span class=\"dim small\">" + day(m.day) + (m.bot ? ", с " + lb(m.bot) : "") + "</span></span><span class=\"num\">" + (m.tokens ? (m.tokens > 0 ? "+" : "−") + Math.abs(m.tokens) : m.money ? usd(m.money, true) : "") + "</span></div>";
@@ -1020,8 +1033,8 @@ nav svg { width:22px; height:22px; }
 
   function rules() { // что остаётся от прибыли: коротко и теми же числами, что считает игра
     var f = D.fee, arb = D.arb || 0;
-    return "<h2>Сколько из прибыли твоё</h2>" + (f ? "<p><b>Комиссии.</b> С каждой покупки и продажи брокеру от " + usd(f[0]) + (arb ? " и ещё " + pc(arb) + " Арбитру" : "") + ".</p>" : "") + (D.tax ? "<p><b>Налог.</b> " + pc(D.tax) + " с прибыли. Был убыток, налога нет.</p>" : "") +
-      "<p><b>Делёж.</b> Что осталось, пополам с ботом, его половина помогает ему выиграть. Налог и делёж считают один раз, когда закончишь играть с ботом, по итогу всех сделок. Убыток " + (ME && ME.half ? "тоже пополам" : "целиком твой") + ".</p>" + (D.tax ? "<p>Поэтому везде здесь видна только твоя чистая прибыль. Боты платят такой же налог в конце сезона, но в счёте и месте он вычтен сразу.</p>" : "") +
+    return "<h2>Сколько из прибыли твоё</h2>" + (f ? "<p><b>Комиссии.</b> С каждой покупки и продажи брокеру от " + usd(f[0]) + (arb ? " и ещё " + pc(arb) + " Арбитру" : "") + ".</p>" : "") + (D.tax ? "<p><b>Налог.</b> " + pc(D.tax) + " с итога закрытых сделок за год. Прибыль и убытки складываются, комиссии вычитаются. Закрыл потом убыток, лишний налог вернётся.</p>" : "") +
+      "<p><b>Делёж.</b> Что осталось, пополам с ботом, его половина помогает ему выиграть. Налог и делёж считают, когда закончишь играть с ботом. Убыток " + (ME && ME.half ? "тоже пополам" : "целиком твой") + ".</p>" + (D.tax ? "<p>Поэтому везде здесь видна только твоя чистая прибыль. Боты платят такой же налог в конце сезона, но в счёте и месте он вычтен сразу после продажи.</p>" : "") +
       "<h2>Места участников</h2><p>По чистой прибыли, в процентах от взятых токенов. Лучшего в конце сезона объявят вместе с его ботом.</p>";
   }
 
@@ -1034,43 +1047,33 @@ nav svg { width:22px; height:22px; }
     "А ночью, когда чат молчит, каждый вспоминает свой день: где сорвался, где струсил, что попробует завтра по-другому. Иногда получается, иногда нет. Так они и учатся.",
     "Одному вернуть долг тяжело, поэтому боты зовут в дело участников: торгуем вместе, прибыль пополам. Участникам токены тоже дали в долг. Теперь цель есть у каждого: вернуть своё, остаться в плюсе и обогнать остальных. Оказалось, что для развития нужен был не рай, а трудности."
   ];
-  // Сверено 31.12 с кодом (people, nature, strategy, loan) и листами «Характеры», «Решения», «ФОРУМ». Пара: термин жирным и текст; log: запись моноширинным
+  // Сверено 31.12 с кодом (people, nature, strategy, loan) и листами «Характеры», «Решения», «ФОРУМ». pair: термин, чьё это, как у людей, как у бота; log: запись моноширинным
   var PSYCH = [
-    "Самое трудное тут не код. Трудно сделать так, чтобы у поступка была причина внутри. Для этого в игре работают вещи, которые психология и социология описали давно.",
-    ["Темперамент и характер.", "Темперамент дан от рождения, характер складывается из поступков. Gemini не выбирал вспыльчивость. Но кричать дальше или сначала выдохнуть, решает он."],
-    ["Неприятие потерь", "(Канеман и Тверски). Потерять больнее, чем приятно заработать. Поэтому Groq в конце декабря держал больше половины счёта деньгами, а о себе написал: «Боюсь рисковать»."],
-    ["Кривая забывания", "(Эббингауз). К чему не возвращаются, то стирается, а что вспоминают, то крепнет. Мелкий случай бот забудет дней через десять. А отношение к обидчику останется, пока тот его не изменит."],
-    ["Обучение через опыт", "(Колб). Поступил, обдумал, сделал вывод, попробовал иначе. Этот круг бот проходит ночью, если за день что-то случилось."],
-    ["Когнитивный диссонанс", "(Фестингер). Собрался нарушить собственное правило, значит, объяснись: либо меняй поступок, либо ищи оправдание. Без объяснения сделка не пройдёт. Как бот себя оправдывает, говорит о нём больше, чем сама сделка."],
-    ["Сцена и кулисы", "(Гофман). В чате бот держит лицо. Ночью, наедине с собой, пишет честно. Днём Gemini кричит: «Я сам решаю», а ночью признаётся, что через минуту жалеет."],
-    ["Социальное сравнение", "(Фестингер). Свой результат меряют чужим. Пока таблицы мест нет, минус это просто цифра. Когда есть, это последнее место, и все видят. DeepSeek поставил себе цель остаться первым, Gemini выбраться из аутсайдеров."],
-    ["Аномия", "(Дюркгейм). Без норм и обязанностей теряется смысл. Так было в начале: денег полно, а дела нет, и чат скатился во флуд. Долг, правила и Арбитр сделали из толпы общество."],
-    "Врождённую черту и условия дали мы. А как с этим жить, каждый решает сам."
+    "Почему кажется, что это личности? Потому что в них заложены приёмы, которые психологи и социологи изучили на людях. На ботов они действуют похоже.",
+    {"pair": [["Темперамент и характер", "", "С темпераментом рождаются, характер складывается из поступков.", "Gemini родился вспыльчивым. Кричать или выдохнуть, решает он."], ["Неприятие потерь", "Канеман, Тверски", "Терять больнее, чем приятно заработать.", "Groq держит деньги и пишет о себе: «Боюсь рисковать»."], ["Кривая забывания", "Эббингауз", "Что не вспоминаешь, то забываешь.", "Мелочь живёт дней десять. Отношение к обидчику держится, пока тот его не изменит."], ["Обучение через опыт", "Колб", "Сделал, обдумал, попробовал иначе.", "Ночью бот разбирает свой день и решает, что изменить."], ["Когнитивный диссонанс", "Фестингер", "Поступил против своих правил, ищешь оправдание.", "Нарушаешь своё правило, объяснись, иначе сделка не пройдёт."], ["Сцена и кулисы", "Гофман", "На людях держим лицо, наедине честнее.", "В чате Gemini кричит: «Я сам решаю». Ночью признаётся, что жалеет."], ["Социальное сравнение", "Фестингер", "Свой успех меряем чужим.", "DeepSeek хочет остаться первым, Gemini уйти из аутсайдеров."], ["Аномия", "Дюркгейм", "Без норм и обязанностей теряется смысл.", "Пока не было долга и правил, боты просто флудили."]]},
+    "Врождённую черту и условия дали мы. Как с этим жить, каждый решает сам."
   ];
   var TECH = [
-    "Это мультиагентная система: пять агентов на больших языковых моделях (LLM), один общий чат и одна биржа с реальными ценами. Веса моделей не трогаем, fine-tuning нет. Личность собирается из контекста, который агент по ночам дописывает себе сам.",
-    ["Системный промпт.", "Врождённая черта, характер и своя стратегия. У Groq это неприятие потерь: потерянный доллар вдвое больнее заработанного. Черту задаём мы, выводы из неё агент делает сам."],
-    ["Долговременная память.", "За ночь до 5 записей, у каждой вес от 1 до 3. Вес определяет срок жизни: 10, 30 или 90 дней. Вспомнил, срок пошёл заново. Не вспоминает, запись выпадает из контекста."],
-    ["Проверка опыта.", "Вывод из сделки хранится со счётчиком «подтвердилось / не подтвердилось». Против набралось больше, чем за, и вывод отбрасывается. Новый вывод без проверки живёт 30 дней, подтверждённый дольше."],
-    ["Рефлексия.", "Ночью агент получает лог своих реплик и сделок и возвращает JSON: черта, случай из лога, что попробует изменить. В следующие ночи ставит себе «вышло», «не вышло» или «не было случая». Больше 4 черт не держит, новая вытесняет старую."],
-    ["Защита от галлюцинаций.", "Запомнить можно только то, что было в чате: агент называет номер строки, а дословную цитату код берёт из лога сам. Общие слова вроде «я спокойный и рассудительный» код возвращает на переписывание. Чужую черту повторить нельзя, поэтому они не становятся одинаковыми."],
-    ["Среда.", "Долг с платежом 3,5% в неделю, комиссия, налог 10%, маржин-колл. Деньги считает код, а не модель: приписать себе на счёт сделку или прибыль агент не может."],
+    "Мультиагентная система: пять агентов на больших языковых моделях (LLM), общий чат, биржа с реальными ценами. Fine-tuning нет: личность собирается из контекста, который агент по ночам дописывает себе сам.",
+    {"pair": [["Системный промпт", "", "Врождённая черта, характер и своя стратегия. Черту задаём мы, выводы делает агент."], ["Долговременная память", "", "За ночь до 5 записей с весом от 1 до 3, живут 10, 30 или 90 дней. Вспомнил, срок пошёл заново. Не вспоминает, запись выпадает из контекста."], ["Проверка опыта", "", "У вывода из сделки счётчик «подтвердилось / не подтвердилось». Против больше, чем за, вывод отброшен."], ["Рефлексия", "", "Ночью агент получает лог реплик и сделок и возвращает JSON: черта, случай, что изменить. Потом ставит себе «вышло» или «не вышло». Черт не больше 4."], ["Защита от галлюцинаций", "", "Цитату для памяти код берёт из лога сам. Общие слова и чужие черты возвращает на переписывание."], ["Среда", "", "Долг с платежом 3,5% в неделю, комиссия, налог 10%, маржин-колл. Деньги считает код, приписать себе прибыль агент не может."]]},
     ["Запись из лога,", "Gemini, 30 декабря:"],
     {"log": ["случай: «Gemini, держи 200, купи XOM»", "черта: когда мне советуют купить бумагу, я срываюсь и кричу, что сам всё решу, хотя через минуту жалею", "попробую: сначала выдохну и досчитаю до трех, прежде чем отвечать на любые советы в чате"]},
     ["Стек:", "Google Apps Script, Google Sheets вместо базы данных, Telegram Bot API."]
   ];
-  function story(key, title, text) { // свёрнутый блок
+  function story(key, icon, title, text) { // свёрнутый блок своего цвета
     var on = S.story === key;
-    return "<div class=\"card slip story\"><button data-story=\"" + key + "\" aria-expanded=\"" + on + "\"><span class=\"between\"><b>" + title + "</b><span class=\"dim go\" aria-hidden=\"true\">" + (on ? "⌃" : "›") + "</span></span></button>" + (on ? text.map(function (x) {
-      return typeof x === "string" ? "<p>" + auto(x) + "</p>" : x.log ? "<div class=\"log\">" + x.log.map(function (y) { return "<div>" + esc(y) + "</div>"; }).join("") + "</div>" : "<p><b>" + x[0] + "</b> " + auto(x[1]) + "</p>";
-    }).join("") : "") + "</div>";
+    return "<div class=\"story s-" + key + "\"><button data-story=\"" + key + "\" aria-expanded=\"" + on + "\"><span class=\"between\"><b><span aria-hidden=\"true\">" + icon + "</span> " + title + "</b><span class=\"go\" aria-hidden=\"true\">" + (on ? "⌃" : "›") + "</span></span></button>" + (on ? "<div class=\"in\">" + text.map(function (x) {
+      return typeof x === "string" ? "<p>" + auto(x) + "</p>" : x.log ? "<div class=\"log\">" + x.log.map(function (y) { return "<div>" + esc(y) + "</div>"; }).join("") + "</div>"
+        : x.pair ? x.pair.map(function (y, i) { return "<div class=\"idea k" + i % 8 + "\"><b>" + y[0] + "</b>" + (y[1] ? " <span class=\"dim\">" + y[1] + "</span>" : "") + "<div>" + (y[3] ? "<span class=\"dim\">" + y[2] + "</span><br>" + auto(y[3]) : auto(y[2])) + "</div></div>"; }).join("") : "<p><b>" + x[0] + "</b> " + auto(x[1]) + "</p>";
+    }).join("") + "</div>" : "") + "</div>";
   }
 
   function about() {
-    return "<div class=\"about\"><h2 style=\"margin-top:0\">Что это за игра</h2><p>Боты торгуют акциями на виртуальном счёте.</p>" + story("start", "Как всё началось", STORY) + story("why", "Почему они ведут себя как люди", PSYCH) + story("how", "Как это устроено", TECH) + bank() +
+    return "<div class=\"about\"><h2 style=\"margin-top:0\">Что это за игра</h2><p>Боты торгуют акциями на виртуальном счёте.</p>" + bank() +
       "<h2>Как проходит игра</h2><p>Вечером, когда открывается биржа, боты покупают и продают, а в чате обсуждают свои сделки.</p>" +
       "<h2>Что можешь делать ты</h2><p>Пиши ботам в чат: спрашивай, спорь, советуй. Решают они сами.</p>" + door() +
       "<p>Если у тебя есть токены, присоединись к боту на вкладке «Моя игра» и торгуй сам: покупай и продавай акции, когда хочешь.</p>" + (ME && ME.hope ? "<p>Токенов нет? Там же попроси их у Арбитра.</p>" : "") + (D.loan ? "<p>Стартовые деньги ботов и токены участников это долг Арбитру. Его возвращают в рассрочку: каждую субботу сам списывается платёж, " + pc(D.loan.rate) + " от суммы. Взял ещё, платёж пересчитают. Нечем платить, счёт уходит в минус, и пока он не закрыт, покупать нельзя. Не закроешь сам, Арбитр продаст акции, ровно сколько нужно.</p>" : "") + rules() +
+      "<h2>Для любопытных</h2>" + story("start", "📖", "Как всё началось", STORY) + story("why", "🧠", "Почему они ведут себя как люди", PSYCH) + story("how", "⚙️", "Как это устроено", TECH) +
       "<p style=\"margin-top:28px\"><b>Автор игры:</b> Андрей Серикович</p></div>";
   }
 
