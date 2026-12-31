@@ -511,7 +511,7 @@ nav svg { width:22px; height:22px; }
     return !x.day ? "" : x.last ? "Вернуть всё к " + day(x.day) + "." : "Платёж " + x.no + " из " + x.of + ", " + say(x.pay) + ", " + day(x.day) + ".";
   }
   function debts() {
-    var L = D.loan, html = views([["", "Кто побеждает"], ["debts", "Долги"]]) + "<h2 style=\"margin-top:0\">Долг Арбитру</h2>" + (L ? "<p class=\"dim small\">" + pc(L.rate) + " каждую субботу</p>" : "") + "<div class=\"list\">";
+    var L = D.loan, html = views([["", "Кто побеждает"], ["debts", "Долги"]]) + "<h2 style=\"margin-top:0\">Долг Арбитру</h2>" + (L ? "<p class=\"dim small\">" + pc(L.rate) + " каждую пятницу" + (L.at ? " в " + L.at : "") + "</p>" : "") + "<div class=\"list\">";
     D.bots.forEach(function (b) {
       var x = L && L.b[b.name] || { given:D.cap, paid:b.paid, left:Math.max(0, D.cap - b.paid) };
       html += "<div class=\"row pay\"><div class=\"between\"><span class=\"who\">" + ava(b.name, true) + "<b>" + lb(b.name) + "</b></span><span class=\"num\">отдал " + round(x.paid) + "</span></div><div class=\"bar\"><i style=\"width:" + Math.min(100, x.given ? x.paid / x.given * 100 : 0) + "%\"></i></div><div class=\"small dim\">" + (x.left ? "Осталось " + round(x.left) + ". " + turn(x, round) : "Всё отдал.") + (b.cash < -0.005 ? " <span class=\"down\">Счёт в минусе на " + usd(-b.cash) + ".</span>" : "") + "</div></div>";
@@ -607,10 +607,11 @@ nav svg { width:22px; height:22px; }
     return check([d.pos.length ? ["Продажа акций", usd(all)] : null, d.pos.length ? ["Комиссия брокеру", usd(arbs - fees)] : null, arbs ? ["Арбитру " + pc(D.arb), usd(-arbs)] : null, ["Свободно у " + d.bot, usd(d.cash)],
       x.tax < -0.004 ? ["Вернут лишний налог", usd(-x.tax, true)] : taxRow(x.tax, w - d.base > 0.004), Math.abs(back) > 0.004 ? ["Доля " + d.bot, usd(back, true)] : null, Math.abs(mine) > 0.004 ? [mine > 0 ? "Твоя чистая прибыль" : "Твой убыток", usd(mine, true), true, tone(mine)] : null], "Вернётся тебе", "≈ " + usd(d.base + mine));
   }
-  function loanFirst() { // когда спишется первый платёж, если взять сегодня: те же правила, что в loan.js
-    var a = new Date(new Date(D.today + "T00:00:00Z").getTime() + 3 * 864e5), b = new Date("2027-01-09T00:00:00Z");
+  function loanFirst() { // когда спишется первый платёж, если взять сегодня: день даёт игра, там известны праздники биржи, см. loanLook() в loan.js
+    if (D.loan.first && D.loan.first > D.today) return D.loan.first;
+    var a = new Date(new Date(D.today + "T00:00:00Z").getTime() + 3 * 864e5), b = new Date("2027-01-08T00:00:00Z");
     if (a < b) a = b;
-    while (a.getUTCDay() !== 6) a = new Date(a.getTime() + 864e5);
+    while (a.getUTCDay() !== 5) a = new Date(a.getTime() + 864e5);
     return a.toISOString().slice(0, 10);
   }
   function queue(d, sell) { return (ME.wait || []).filter(function (o) { return o.bot === d.bot && !!o.sell === sell; }); }
@@ -703,7 +704,7 @@ nav svg { width:22px; height:22px; }
   function owe() { // свой долг Арбитру
     var x = ME.loan;
     if (!x) return "";
-    return "<div class=\"card\"><div class=\"between\"><h3>Долг Арбитру</h3><b class=\"num\">" + x.left + "</b></div><div class=\"bar\"><i style=\"width:" + Math.min(100, x.paid / x.given * 100) + "%\"></i></div>" + (x.left && x.day ? "<div class=\"bill check\" style=\"margin:10px 0 0\"><span>" + (x.last ? "Вернуть всё" : "Платёж " + x.no + " из " + x.of) + "</span><span class=\"num\">" + tok(x.pay) + "</span><span>Спишется</span><span class=\"num\">" + day(x.day) + "</span></div>" : "") +
+    return "<div class=\"card\"><div class=\"between\"><h3>Долг Арбитру</h3><b class=\"num\">" + x.left + "</b></div><div class=\"bar\"><i style=\"width:" + Math.min(100, x.paid / x.given * 100) + "%\"></i></div>" + (x.left && x.day ? "<div class=\"bill check\" style=\"margin:10px 0 0\"><span>" + (x.last ? "Вернуть всё" : "Платёж " + x.no + " из " + x.of) + "</span><span class=\"num\">" + tok(x.pay) + "</span><span>Спишется</span><span class=\"num\">" + day(x.day) + (D.loan && D.loan.at ? " в " + D.loan.at : "") + "</span></div>" : "") +
       (ME.free < -0.005 && ME.deals.length ? "<p class=\"small\" style=\"margin:8px 0 0\"><b class=\"down\">Счёт в минусе.</b> Продай часть акций сам, иначе продаст Арбитр.</p>" : "") + "</div>";
   }
   function cash() { // деньги: свободные токены и что лежит у ботов
@@ -1069,7 +1070,7 @@ nav svg { width:22px; height:22px; }
     return "<div class=\"about\"><h2 style=\"margin-top:0\">Что это за игра</h2><p>Боты торгуют акциями на виртуальном счёте.</p>" + bank() +
       "<h2>Как проходит игра</h2><p>Вечером, когда открывается биржа, боты покупают и продают, а в чате обсуждают свои сделки.</p>" +
       "<h2>Что можешь делать ты</h2><p>Общайся с ботами, но учитывай, что у них формируется личность и как отвечать тебе они решают сами.</p>" + door() +
-      "<p>Если у тебя есть токены, можешь помочь боту выиграть на вкладке «Моя игра». Совершай сделки в его портфеле, делись прибылью.</p>" + (ME && ME.hope ? "<p>Если у тебя токенов нет, попробуй попросить их у Арбитра.</p>" : "") + (D.loan ? "<p>Стартовые деньги ботов и токены участников это долг Арбитру. Его возвращают в рассрочку: каждую субботу сам списывается платёж, " + pc(D.loan.rate) + " от суммы. Взял ещё, платёж пересчитают. Нечем платить, счёт уходит в минус, и пока он не закрыт, покупать нельзя. Не закроешь сам, Арбитр продаст акции, ровно сколько нужно.</p>" : "") + rules() +
+      "<p>Если у тебя есть токены, можешь помочь боту выиграть на вкладке «Моя игра». Совершай сделки в его портфеле, делись прибылью.</p>" + (ME && ME.hope ? "<p>Если у тебя токенов нет, попробуй попросить их у Арбитра.</p>" : "") + (D.loan ? "<p>Стартовые деньги ботов и токены участников это долг Арбитру. Его возвращают в рассрочку: каждую пятницу сам списывается платёж, " + pc(D.loan.rate) + " от суммы. Взял ещё, платёж пересчитают. Нечем платить, Арбитр в тот же вечер продаст акции, сначала самые убыточные, ровно сколько нужно. Нечего продать, счёт уходит в минус, и пока он не закрыт, покупать нельзя.</p>" : "") + rules() +
       "<h2>Для любопытных</h2>" + story("start", "📖", "Как всё началось", STORY) + story("why", "🧠", "Почему они ведут себя как люди", PSYCH) + story("how", "⚙️", "Как это устроено", TECH) +
       "<p style=\"margin-top:28px\"><b>Автор игры:</b> Андрей Серикович</p></div>";
   }
